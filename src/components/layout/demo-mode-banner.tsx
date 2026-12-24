@@ -1,0 +1,75 @@
+"use client";
+
+import * as React from "react";
+import { usePathname } from "next/navigation";
+import { Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { GoogleSignInButton } from "@/components/auth/auth-buttons";
+import { useFinance } from "@/components/providers/finance-provider";
+
+export function DemoModeBanner() {
+  const pathname = usePathname();
+  const { mode, resetDemoData } = useFinance();
+  const [isResetting, setIsResetting] = React.useState(false);
+
+  if (mode !== "demo") return null;
+
+  const handleResetDemo = async () => {
+    setIsResetting(true);
+    try {
+      await resetDemoData();
+      toast.success("Data Mode Demo telah direset ke kondisi awal.");
+    } catch {
+      toast.error("Gagal mereset data demo. Silakan coba lagi.");
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="border-b border-outline-variant bg-warning-container/60 dark:bg-warning-container/35 text-on-warning-container"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-warning/15 text-warning dark:text-on-warning-container shrink-0">
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <p className="font-medium leading-snug">
+            <span className="font-semibold">Mode Demo Aktif</span>
+            <span className="hidden sm:inline">
+              {" "}
+              — Data contoh disimpan lokal di browser dan tidak menyentuh akun
+              cloud.
+            </span>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            disabled={isResetting}
+            className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-background/80 dark:bg-surface-container-low/80 hover:bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors disabled:opacity-60 cursor-pointer"
+          >
+            {isResetting ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>{isResetting ? "Mereset..." : "Reset Data Demo"}</span>
+          </button>
+
+          <GoogleSignInButton
+            nextPath={pathname || "/dashboard"}
+            label="Masuk dengan Google"
+            variant="primary"
+            className="px-3.5 py-1.5 text-xs gap-1.5"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

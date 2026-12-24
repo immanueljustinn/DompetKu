@@ -1,0 +1,302 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Loader2,
+  LogOut,
+  Menu,
+  Plus,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useFinance } from "@/components/providers/finance-provider";
+import { useTransactionModal } from "@/components/layout/transaction-modal-context";
+import {
+  APP_NAV_ITEMS,
+  MOBILE_MORE_HREFS,
+  MOBILE_PRIMARY_HREFS,
+  isMobileMoreActive,
+  isNavItemActive,
+} from "@/components/layout/nav-items";
+import { cn } from "@/lib/utils";
+
+interface MobileBottomNavProps {
+  dueRecurringCount: number;
+  userInitials: string;
+  onSignOut: () => void;
+}
+
+export function MobileBottomNav({
+  dueRecurringCount,
+  userInitials,
+  onSignOut,
+}: MobileBottomNavProps) {
+  const pathname = usePathname();
+  const { mode, user, resetDemoData } = useFinance();
+  const { openTransactionModal } = useTransactionModal();
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const [isResetting, setIsResetting] = React.useState(false);
+
+  const primaryItems = React.useMemo(
+    () =>
+      MOBILE_PRIMARY_HREFS.map((href) =>
+        APP_NAV_ITEMS.find((item) => item.href === href)
+      ).filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    []
+  );
+
+  const moreItems = React.useMemo(
+    () =>
+      MOBILE_MORE_HREFS.map((href) =>
+        APP_NAV_ITEMS.find((item) => item.href === href)
+      ).filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    []
+  );
+
+  const moreActive = isMobileMoreActive(pathname);
+  const dashboardItem = primaryItems[0];
+  const transactionsItem = primaryItems[1];
+  const budgetsItem = primaryItems[2];
+
+  const displayName =
+    mode === "demo"
+      ? "Pengguna Demo"
+      : user?.fullName ?? user?.email?.split("@")[0] ?? "Pengguna";
+
+  const displaySubtitle =
+    mode === "demo" ? "Mode Demo Lokal" : user?.email ?? "Akun Google";
+
+  const handleResetDemo = async () => {
+    setIsResetting(true);
+    try {
+      await resetDemoData();
+      toast.success("Data Mode Demo telah direset ke kondisi awal.");
+      setMoreOpen(false);
+    } catch {
+      toast.error("Gagal mereset data demo.");
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  const renderPrimaryTab = (item: (typeof APP_NAV_ITEMS)[number]) => {
+    const Icon = item.icon;
+    const active = isNavItemActive(pathname, item.href);
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
+          active
+            ? "text-primary font-semibold"
+            : "text-muted-foreground hover:text-foreground font-medium"
+        )}
+      >
+        <Icon
+          className="w-5 h-5 shrink-0"
+          strokeWidth={active ? 2.1 : 1.75}
+          aria-hidden="true"
+        />
+        <span className="truncate">{item.shortLabel ?? item.label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <>
+      <nav
+        aria-label="Navigasi mobile"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-outline-variant bg-surface-container-low/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 items-center h-16 px-1">
+          {dashboardItem && renderPrimaryTab(dashboardItem)}
+          {transactionsItem && renderPrimaryTab(transactionsItem)}
+
+          {/* Center FAB: + Catat Transaksi */}
+          <div className="flex flex-col items-center justify-center">
+            <button
+              type="button"
+              onClick={() => openTransactionModal()}
+              aria-label="Catat Transaksi"
+              className="w-12 h-12 -mt-5 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-background transition-transform duration-150 active:scale-95 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            >
+              <Plus className="w-6 h-6" strokeWidth={2.25} aria-hidden="true" />
+            </button>
+          </div>
+
+          {budgetsItem && renderPrimaryTab(budgetsItem)}
+
+          {/* Lainnya Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={moreOpen}
+            aria-controls="mobile-more-sheet"
+            className={cn(
+              "relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              moreActive
+                ? "text-primary font-semibold"
+                : "text-muted-foreground hover:text-foreground font-medium"
+            )}
+          >
+            <span className="relative inline-flex">
+              <Menu
+                className="w-5 h-5 shrink-0"
+                strokeWidth={moreActive ? 2.1 : 1.75}
+                aria-hidden="true"
+              />
+              {dueRecurringCount > 0 && (
+                <span
+                  aria-label={`${dueRecurringCount} jadwal jatuh tempo`}
+                  className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warning ring-2 ring-surface-container-low"
+                />
+              )}
+            </span>
+            <span>Lainnya</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Bottom Sheet Drawer untuk Menu Lainnya */}
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent
+          id="mobile-more-sheet"
+          side="bottom"
+          className="rounded-t-2xl border-t border-outline-variant bg-card dark:bg-surface-container-high px-4 pb-6 pt-3 max-h-[85vh] overflow-y-auto"
+        >
+          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-outline-variant/80" />
+          <SheetHeader className="p-0 pb-2 text-left">
+            <SheetTitle className="font-display text-base font-semibold text-foreground">
+              Menu Lainnya
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              Kelola dompet, jadwal rutin, kategori, dan pengaturan akun.
+            </SheetDescription>
+          </SheetHeader>
+
+          {/* Secondary Navigation Links */}
+          <div className="flex flex-col gap-1.5">
+            {moreItems.map((item) => {
+              const Icon = item.icon;
+              const active = isNavItemActive(pathname, item.href);
+              const showDueBadge =
+                item.href === "/recurring" && dueRecurringCount > 0;
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMoreOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3.5 py-3 text-sm transition-colors",
+                    active
+                      ? "bg-primary-container/15 text-primary dark:bg-primary-container/30 font-semibold"
+                      : "bg-surface-container-low text-foreground hover:bg-surface-container-high font-medium"
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "w-5 h-5 shrink-0",
+                      active ? "text-primary" : "text-muted-foreground"
+                    )}
+                    strokeWidth={active ? 2 : 1.75}
+                    aria-hidden="true"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="truncate">{item.label}</p>
+                    <p className="text-[11px] font-normal text-muted-foreground truncate">
+                      {item.description}
+                    </p>
+                  </div>
+                  {showDueBadge && (
+                    <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warning-container text-on-warning-container font-mono text-[11px] font-semibold tabular-nums">
+                      {dueRecurringCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Account Info & Quick Actions */}
+          <div className="mt-2 pt-3 border-t border-outline-variant flex flex-col gap-2.5">
+            <div className="flex items-center gap-3 rounded-xl bg-surface-container-low border border-outline-variant/70 p-3">
+              <Avatar size="default">
+                {mode === "supabase" && user?.avatarUrl ? (
+                  <AvatarImage src={user.avatarUrl} alt={displayName} />
+                ) : null}
+                <AvatarFallback
+                  className={cn(
+                    "text-xs font-semibold",
+                    mode === "demo"
+                      ? "bg-primary-container/20 text-primary"
+                      : "bg-secondary-container text-on-secondary-container"
+                  )}
+                >
+                  {mode === "demo" ? (
+                    <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    userInitials
+                  )}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground truncate">
+                  {displayName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {displaySubtitle}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {mode === "demo" && (
+                <button
+                  type="button"
+                  onClick={handleResetDemo}
+                  disabled={isResetting}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low hover:bg-surface-container-high px-3.5 py-2.5 text-xs font-semibold text-foreground transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {isResetting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>{isResetting ? "Mereset..." : "Reset Demo"}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  onSignOut();
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low hover:bg-surface-container-high px-3.5 py-2.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>{mode === "demo" ? "Keluar Demo" : "Keluar"}</span>
+              </button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}

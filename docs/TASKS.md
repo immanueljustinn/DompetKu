@@ -56,10 +56,10 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 4: App Shell & Navigasi Responsif
-- [ ] **4.1** Buat layout terproteksi `(app)/layout.tsx` untuk halaman aplikasi utama.
-- [ ] **4.2** Buat **Sidebar Desktop** (logo DompetKu, navigasi menu, tombol utama "+ Catat Transaksi", info user/demo, theme toggle).
-- [ ] **4.3** Buat **Bottom Navigation Bar Mobile** + tombol cepat "+ Catat Transaksi" (FAB / tombol tengah) dan menu drawer "Lainnya".
-- [ ] **4.4** Buat **Demo Mode Banner** (tampil hanya saat Mode Demo) dengan tombol "Reset Data Demo" dan "Masuk dengan Google".
+- [x] **4.1** Buat layout terproteksi `(main)/layout.tsx` untuk halaman aplikasi utama.
+- [x] **4.2** Buat **Sidebar Desktop** (logo DompetKu, navigasi menu, tombol utama "+ Catat Transaksi", info user/demo, theme toggle).
+- [x] **4.3** Buat **Bottom Navigation Bar Mobile** + tombol cepat "+ Catat Transaksi" (FAB / tombol tengah) dan menu drawer "Lainnya".
+- [x] **4.4** Buat **Demo Mode Banner** (tampil hanya saat Mode Demo) dengan tombol "Reset Data Demo" dan "Masuk dengan Google".
 
 **Kriteria Selesai:** Navigasi mulus di desktop maupun layar HP tanpa overlap konten; modal catat transaksi bisa dipicu dari halaman mana pun.
 

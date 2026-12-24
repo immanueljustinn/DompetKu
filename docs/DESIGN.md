@@ -308,3 +308,14 @@ Component implementations live as individual HTML sticker sheet files in
 - **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
 - **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`
 - **Typography** → `@components/typography.html` — `typography-display`, `typography-body`, `typography-label`
+
+## Modal & Dialog Close Conventions
+
+Seluruh modal, dialog, dan *sheet* di **DompetKu** wajib mengikuti aturan tombol tutup berikut agar konsisten dan bebas redundansi:
+
+| Jenis Modal | Ikon `×` (`showCloseButton`) | Tombol Footer | Contoh |
+|---|:---:|---|---|
+| **Form input / edit** | `true` | `Batal` + aksi utama (`Simpan`) | `TransactionFormDialog`, modal Dompet, `CategoryFormDialog`, modal Anggaran, modal Jadwal Rutin |
+| **Info / pratinjau / menu *sheet*** | `true` | Tidak perlu tombol `Tutup` | `QuickTransactionDialog` (placeholder), `MobileMoreSheet`, modal detail baca-saja |
+| **Konfirmasi hapus / aksi destruktif** | `false` | `Batal` + aksi destruktif (`Hapus` / `Reset`) | Dialog konfirmasi hapus transaksi/dompet/kategori/anggaran/jadwal, konfirmasi reset demo |
+| **Wizard wajib** | `false` (+ `disablePointerDismissal`) | Navigasi alur (`Kembali` / `Lanjut` / `Selesai`) | `OnboardingDialog` |

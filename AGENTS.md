@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- BEGIN:dompetku-ui-rules -->
+
+## DompetKu Modal & Dialog Close Rules
+
+Follow the modal close-button conventions in `docs/DESIGN.md` (`Modal & Dialog Close Conventions`):
+
+- **Form input / edit modals** (`TransactionFormDialog`, Wallet, Category, Budget, Recurring): keep `showCloseButton={true}` (`×`) **and** footer `Batal` + primary submit button (`Simpan`).
+- **Info / preview / menu sheet modals** (`QuickTransactionDialog`, `MobileMoreSheet`, read-only details): keep `showCloseButton={true}` (`×`) **only** — do **not** add a redundant footer `Tutup` button.
+- **Destructive confirmation dialogs** (Delete, Reset Demo): set `showCloseButton={false}` — rely **only** on footer `Batal` + destructive button (`Hapus` / `Reset`).
+- **Mandatory wizards** (`OnboardingDialog`): set `showCloseButton={false}` with `disablePointerDismissal` — rely **only** on step navigation (`Kembali` / `Lanjut` / `Selesai`).
+
+<!-- END:dompetku-ui-rules -->
