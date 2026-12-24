@@ -30,13 +30,13 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 2: Domain Types, Formatters & Data Layer (Supabase + Mode Demo)
-- [ ] **2.1** Definisikan tipe TypeScript inti di `src/types/finance.ts` (`Wallet`, `Category`, `Transaction`, `Budget`, `RecurringSchedule`, `DashboardSummary`, dll.).
-- [ ] **2.2** Buat utilitas format IDR (`formatRupiah`, `parseRupiahInput`), helper tanggal Bahasa Indonesia (`date-fns/locale/id`), serta katalog ikon & warna kategori/dompet (`src/lib/constants.ts`, `src/lib/format.ts`).
-- [ ] **2.3** Buat skema validasi Zod untuk semua form (`wallet`, `category`, `transaction`, `budget`, `recurring`) di `src/lib/validations.ts`.
-- [ ] **2.4** Buat *seed data* realistis untuk Mode Demo dan opsi onboarding user baru di `src/lib/seed-data.ts` (3 dompet, kategori lengkap, transaksi 3–6 bulan terakhir, budget bulan berjalan, jadwal rutin termasuk yang jatuh tempo).
-- [ ] **2.5** Implementasikan abstraksi data layer (`FinanceDataProvider` / context + repository interface):
+- [x] **2.1** Definisikan tipe TypeScript inti di `src/types/finance.ts` (`Wallet`, `Category`, `Transaction`, `Budget`, `RecurringSchedule`, `DashboardSummary`, dll.).
+- [x] **2.2** Buat utilitas format IDR (`formatRupiah`, `parseRupiahInput`), helper tanggal Bahasa Indonesia (`date-fns/locale`), serta katalog ikon & warna kategori/dompet (`src/lib/constants.ts`, `src/lib/format.ts`).
+- [x] **2.3** Buat skema validasi Zod untuk semua form (`wallet`, `category`, `transaction`, `budget`, `recurring`) di `src/lib/validations.ts`.
+- [x] **2.4** Buat *seed data* realistis untuk Mode Demo dan opsi onboarding user baru di `src/lib/seed-data.ts` (3 dompet generik, 14 kategori lengkap, transaksi 6 bulan terakhir, budget bulan berjalan, jadwal rutin termasuk 2 jadwal jatuh tempo).
+- [x] **2.5** Implementasikan abstraksi data layer (`FinanceDataProvider` / context + repository interface) dan komponen `CategoryFormDialog` (tambah/edit kategori custom berdasarkan Pemasukan/Pengeluaran):
   - `DemoRepository` (berbasis `localStorage`, lengkap dengan fungsi rekonsiliasi saldo & reset demo).
-  - `SupabaseRepository` (query & mutasi ke tabel Supabase).
+  - `SupabaseRepository` (query & mutasi ke tabel Supabase + onboarding seed helpers).
 
 **Kriteria Selesai:** Seluruh operasi CRUD bekerja konsisten lewat satu interface hook/context baik di Mode Demo maupun saat login Supabase.
 

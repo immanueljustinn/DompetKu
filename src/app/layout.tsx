@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { FinanceDataProvider } from "@/components/providers/finance-provider";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -45,7 +47,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <FinanceDataProvider>
+            {children}
+            <Toaster richColors position="top-right" />
+          </FinanceDataProvider>
         </ThemeProvider>
       </body>
     </html>
