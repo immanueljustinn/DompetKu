@@ -1,0 +1,134 @@
+# Step-by-Step Implementation Tasks — DompetKu
+
+Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project hingga siap deploy ke Vercel.
+
+---
+
+## Fase 0: Inisialisasi Project & Setup Dasar
+- [x] **0.1** Inisialisasi project Next.js (App Router, TypeScript, Tailwind CSS, ESLint) di workspace `my-tracker`.
+- [x] **0.2** Install dependensi inti: `@supabase/supabase-js`, `@supabase/ssr`, `recharts`, `lucide-react`, `next-themes`, `zod`, `react-hook-form`, `@hookform/resolvers`, `date-fns`, `sonner`.
+- [x] **0.3** Setup `shadcn/ui` dan install komponen dasar (`button`, `card`, `input`, `label`, `select`, `dialog`, `sheet`, `tabs`, `badge`, `progress`, `dropdown-menu`, `avatar`, `skeleton`, `switch`, `separator`, `popover`).
+- [x] **0.4** Konfigurasi font, color tokens (Light & Dark mode), dan `ThemeProvider` (`next-themes`) di `src/app/layout.tsx` dengan `lang="id"`.
+- [x] **0.5** Buat file `.env.example` berisi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+**Kriteria Selesai:** `npm run dev` berjalan normal tanpa error, Light/Dark mode aktif, komponen `shadcn/ui` siap dipakai.
+
+---
+
+## Fase 1: Database Schema, SQL Migration & Supabase Client
+- [ ] **1.1** Buat file migrasi SQL `supabase/migrations/001_initial_schema.sql`:
+  - Tabel `profiles`, `wallets`, `categories`, `transactions`, `budgets`, `recurring_schedules`.
+  - Index performa pada `user_id`, `date`, `month`, dan `next_due_date`.
+  - Database trigger / function untuk menjaga saldo `wallets` tetap sinkron saat `INSERT`/`UPDATE`/`DELETE` di `transactions` (termasuk `transfer`).
+  - Trigger otomatis membuat row `profiles` saat user baru mendaftar via Supabase Auth.
+  - Kebijakan **Row Level Security (RLS)** di semua tabel (`auth.uid() = user_id`).
+- [ ] **1.2** Buat helper Supabase SSR di `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, dan `src/lib/supabase/middleware.ts`.
+- [ ] **1.3** Buat `src/middleware.ts` untuk refresh session Supabase dan proteksi route (dengan pengecualian jika Mode Demo aktif via cookie/state).
+
+**Kriteria Selesai:** File SQL valid, siap dijalankan langsung di Supabase SQL Editor; utilitas client/server Supabase siap digunakan.
+
+---
+
+## Fase 2: Domain Types, Formatters & Data Layer (Supabase + Mode Demo)
+- [ ] **2.1** Definisikan tipe TypeScript inti di `src/types/finance.ts` (`Wallet`, `Category`, `Transaction`, `Budget`, `RecurringSchedule`, `DashboardSummary`, dll.).
+- [ ] **2.2** Buat utilitas format IDR (`formatRupiah`, `parseRupiahInput`), helper tanggal Bahasa Indonesia (`date-fns/locale/id`), serta katalog ikon & warna kategori/dompet (`src/lib/constants.ts`, `src/lib/format.ts`).
+- [ ] **2.3** Buat skema validasi Zod untuk semua form (`wallet`, `category`, `transaction`, `budget`, `recurring`) di `src/lib/validations.ts`.
+- [ ] **2.4** Buat *seed data* realistis untuk Mode Demo dan opsi onboarding user baru di `src/lib/seed-data.ts` (3 dompet, kategori lengkap, transaksi 3–6 bulan terakhir, budget bulan berjalan, jadwal rutin termasuk yang jatuh tempo).
+- [ ] **2.5** Implementasikan abstraksi data layer (`FinanceDataProvider` / context + repository interface):
+  - `DemoRepository` (berbasis `localStorage`, lengkap dengan fungsi rekonsiliasi saldo & reset demo).
+  - `SupabaseRepository` (query & mutasi ke tabel Supabase).
+
+**Kriteria Selesai:** Seluruh operasi CRUD bekerja konsisten lewat satu interface hook/context baik di Mode Demo maupun saat login Supabase.
+
+---
+
+## Fase 3: Landing Page, Autentikasi Google & Onboarding
+- [ ] **3.1** Bangun Landing Page (`/`) yang rapi & *portfolio-ready*:
+  - Hero section dengan CTA **"Coba Mode Demo"** dan **"Masuk dengan Google"**.
+  - Preview fitur utama (Multi-Dompet, Budget Bulanan, Pengingat Rutin, Grafik Arus Kas).
+  - Toggle Light/Dark mode di header.
+- [ ] **3.2** Buat halaman `/login` dengan tombol Google OAuth + opsi masuk Mode Demo.
+- [ ] **3.3** Buat route handler `/auth/callback/route.ts` untuk menukar *auth code* Supabase menjadi session.
+- [ ] **3.4** Buat modal/flow **Onboarding User Baru** (khusus user Google baru yang belum memiliki data): pilih **"Muat Data Contoh"** atau **"Mulai dari Awal (Kosong)"**.
+
+**Kriteria Selesai:** Pengunjung bisa masuk ke Mode Demo dengan 1 klik, dan alur login Google OAuth terhubung dengan benar ke Supabase Auth.
+
+---
+
+## Fase 4: App Shell & Navigasi Responsif
+- [ ] **4.1** Buat layout terproteksi `(app)/layout.tsx` untuk halaman aplikasi utama.
+- [ ] **4.2** Buat **Sidebar Desktop** (logo DompetKu, navigasi menu, tombol utama "+ Catat Transaksi", info user/demo, theme toggle).
+- [ ] **4.3** Buat **Bottom Navigation Bar Mobile** + tombol cepat "+ Catat Transaksi" (FAB / tombol tengah) dan menu drawer "Lainnya".
+- [ ] **4.4** Buat **Demo Mode Banner** (tampil hanya saat Mode Demo) dengan tombol "Reset Data Demo" dan "Masuk dengan Google".
+
+**Kriteria Selesai:** Navigasi mulus di desktop maupun layar HP tanpa overlap konten; modal catat transaksi bisa dipicu dari halaman mana pun.
+
+---
+
+## Fase 5: Manajemen Dompet & Kategori
+- [ ] **5.1** Halaman `/wallets`:
+  - Kartu total saldo gabungan & grid kartu per dompet (Cash, Bank, E-Wallet).
+  - Modal tambah/edit dompet & arsip/hapus dompet.
+  - Tombol cepat **"Transfer Antar Dompet"** yang membuka form transaksi dengan tipe `transfer`.
+- [ ] **5.2** Halaman `/categories`:
+  - Tab **Pengeluaran** dan **Pemasukan**.
+  - Modal tambah/edit kategori dengan pemilih ikon & warna.
+  - Proteksi/arsip jika kategori sudah dipakai oleh transaksi.
+
+**Kriteria Selesai:** User dapat mengelola dompet dan kategori custom, serta melihat perubahan langsung di form transaksi.
+
+---
+
+## Fase 6: Pencatatan & Riwayat Transaksi
+- [ ] **6.1** Buat komponen **TransactionFormDialog** (mendukung tambah & edit untuk Pemasukan, Pengeluaran, dan Transfer antar dompet dengan validasi Zod).
+- [ ] **6.2** Halaman `/transactions`:
+  - Filter bar: Bulan kalender, Tipe transaksi, Dompet, Kategori, dan pencarian catatan.
+  - Ringkasan singkat hasil filter (total masuk & keluar, mengecualikan transfer).
+  - Daftar transaksi terkelompok per tanggal dengan aksi Edit dan Hapus (beserta dialog konfirmasi hapus).
+
+**Kriteria Selesai:** Transaksi dapat ditambah, diedit, difilter, dan dihapus; saldo dompet asal/tujuan selalu akurat dan transfer tidak masuk hitungan pemasukan/pengeluaran.
+
+---
+
+## Fase 7: Anggaran (Budget) Bulanan & Transaksi Berulang
+- [ ] **7.1** Halaman `/budgets`:
+  - Selector bulan kalender + ringkasan total anggaran vs total terpakai.
+  - Daftar kartu anggaran per kategori pengeluaran dengan progress bar berwarna (`<80%` hijau, `80–99%` kuning, `>=100%` merah).
+  - Modal tambah/edit/hapus anggaran + tombol **"Salin dari Bulan Lalu"**.
+- [ ] **7.2** Halaman `/recurring`:
+  - Bagian **"Perlu Konfirmasi"** untuk jadwal yang `next_due_date <= hari ini` dengan tombol **"Konfirmasi & Catat"** dan **"Lewati"**.
+  - Daftar semua jadwal aktif/nonaktif dengan aksi tambah, edit, toggle aktif, dan hapus.
+
+**Kriteria Selesai:** Budget menghitung realisasi pengeluaran secara akurat per bulan kalender; konfirmasi jadwal rutin otomatis membuat transaksi, memperbarui saldo dompet, dan memajukan tanggal jatuh tempo berikutnya.
+
+---
+
+## Fase 8: Dashboard, Grafik & Pengaturan
+- [ ] **8.1** Halaman `/dashboard`:
+  - Selector bulan kalender.
+  - 4 KPI Cards (Total Saldo, Pemasukan, Pengeluaran, Arus Kas Bersih).
+  - Banner/widget pengingat jadwal rutin yang jatuh tempo (dengan tombol konfirmasi langsung).
+  - Grafik **Tren Arus Kas 6 Bulan Terakhir** (Recharts Bar/Area Chart, responsif & mendukung Dark Mode).
+  - Grafik **Pengeluaran per Kategori** (Recharts Donut/Pie Chart).
+  - Ringkasan progres Budget bulan ini & daftar 5 transaksi terbaru.
+- [ ] **8.2** Halaman `/settings`:
+  - Info profil (atau status Mode Demo).
+  - Pilihan tema (Terang / Gelap / Sistem).
+  - Aksi muat ulang data contoh / reset data demo & tombol Logout.
+
+**Kriteria Selesai:** Dashboard menampilkan seluruh ringkasan dan grafik secara akurat, responsif, dan langsung terupdate ketika transaksi/budget/jadwal berubah.
+
+---
+
+## Fase 9: Polish, Verifikasi & Kesiapan Deploy Vercel
+- [ ] **9.1** Audit responsivitas (mobile 375px & desktop 1440px), Light/Dark mode, *loading skeleton*, dan *empty states*.
+- [ ] **9.2** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
+- [ ] **9.3** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
+- [ ] **9.4** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).
+
+**Kriteria Selesai:** Aplikasi siap di-push ke GitHub dan di-deploy ke Vercel sebagai portfolio.
+
+---
+
+## Backlog (PR Fase Berikutnya)
+- [ ] **PR-1** Fitur **Target Tabungan (Savings Goals)** (schema tabel `savings_goals`, halaman `/goals`, tambah target, setor dari dompet, indikator progres di dashboard).
