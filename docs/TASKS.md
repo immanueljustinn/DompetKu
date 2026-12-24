@@ -16,14 +16,14 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 1: Database Schema, SQL Migration & Supabase Client
-- [ ] **1.1** Buat file migrasi SQL `supabase/migrations/001_initial_schema.sql`:
+- [x] **1.1** Buat file migrasi SQL `supabase/migrations/001_initial_schema.sql`:
   - Tabel `profiles`, `wallets`, `categories`, `transactions`, `budgets`, `recurring_schedules`.
   - Index performa pada `user_id`, `date`, `month`, dan `next_due_date`.
   - Database trigger / function untuk menjaga saldo `wallets` tetap sinkron saat `INSERT`/`UPDATE`/`DELETE` di `transactions` (termasuk `transfer`).
   - Trigger otomatis membuat row `profiles` saat user baru mendaftar via Supabase Auth.
   - Kebijakan **Row Level Security (RLS)** di semua tabel (`auth.uid() = user_id`).
-- [ ] **1.2** Buat helper Supabase SSR di `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, dan `src/lib/supabase/middleware.ts`.
-- [ ] **1.3** Buat `src/middleware.ts` untuk refresh session Supabase dan proteksi route (dengan pengecualian jika Mode Demo aktif via cookie/state).
+- [x] **1.2** Buat helper Supabase SSR di `src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`, dan `src/lib/supabase/middleware.ts`.
+- [x] **1.3** Buat `src/proxy.ts` (konvensi Next.js 16 pengganti `src/middleware.ts`) untuk refresh session Supabase dan proteksi route (dengan pengecualian jika Mode Demo aktif via cookie/state).
 
 **Kriteria Selesai:** File SQL valid, siap dijalankan langsung di Supabase SQL Editor; utilitas client/server Supabase siap digunakan.
 
