@@ -17,6 +17,7 @@ import type {
   DeleteResult,
   FinanceDataset,
   MonthlyCashflowPoint,
+  OnboardingSetupInput,
   RecurringSchedule,
   Transaction,
   TransactionFilter,
@@ -76,6 +77,7 @@ export interface FinanceRepository {
   resetDemoData?(): Promise<FinanceDataset>;
   seedUserWithDemoData?(): Promise<FinanceDataset>;
   seedUserEmpty?(): Promise<FinanceDataset>;
+  seedUserWithSetup?(input: OnboardingSetupInput): Promise<FinanceDataset>;
 }
 
 // ============================================================================

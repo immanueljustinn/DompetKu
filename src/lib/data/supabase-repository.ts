@@ -14,6 +14,7 @@ import type {
   CreateWalletInput,
   DeleteResult,
   FinanceDataset,
+  OnboardingSetupInput,
   Profile,
   RecurringSchedule,
   Transaction,
@@ -120,6 +121,54 @@ export class SupabaseRepository implements FinanceRepository {
   // --------------------------------------------------------------------------
   // Onboarding Seed Helpers (User Google Baru)
   // --------------------------------------------------------------------------
+
+  async seedUserWithSetup(input: OnboardingSetupInput): Promise<FinanceDataset> {
+    const supabase = this.client;
+
+    if (input.wallets.length === 0) {
+      throw new Error("Minimal satu dompet harus dibuat.");
+    }
+
+    if (input.categories.length === 0) {
+      throw new Error("Minimal satu kategori harus dipilih.");
+    }
+
+    const { error: walletsError } = await supabase.from("wallets").insert(
+      input.wallets.map((w) => ({
+        user_id: this.userId,
+        name: w.name.trim(),
+        type: w.type,
+        balance: Math.round(w.balance),
+        color: w.color,
+        icon: w.icon,
+        is_archived: false,
+      }))
+    );
+    if (walletsError) throw new Error(walletsError.message);
+
+    const { error: categoriesError } = await supabase.from("categories").insert(
+      input.categories.map((c) => ({
+        user_id: this.userId,
+        name: c.name.trim(),
+        type: c.type,
+        color: c.color,
+        icon: c.icon,
+        is_default: c.is_default ?? true,
+        is_archived: false,
+      }))
+    );
+    if (categoriesError) throw new Error(categoriesError.message);
+
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .upsert(
+        { id: this.userId, onboarding_completed: true },
+        { onConflict: "id" }
+      );
+    if (profileError) throw new Error(profileError.message);
+
+    return this.loadAll();
+  }
 
   async seedUserEmpty(): Promise<FinanceDataset> {
     const supabase = this.client;

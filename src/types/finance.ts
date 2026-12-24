@@ -117,6 +117,11 @@ export interface CreateCategoryInput {
   is_default?: boolean;
 }
 
+export interface OnboardingSetupInput {
+  wallets: CreateWalletInput[];
+  categories: CreateCategoryInput[];
+}
+
 export interface UpdateCategoryInput {
   name?: string;
   type?: CategoryType;

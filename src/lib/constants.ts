@@ -273,3 +273,139 @@ export const DEFAULT_CATEGORIES: DefaultCategoryTemplate[] = [
     icon: "plus-circle",
   },
 ];
+
+export const DEFAULT_WALLET_META_BY_TYPE: Record<
+  WalletType,
+  { color: string; icon: string; placeholder: string; defaultName: string }
+> = {
+  cash: {
+    color: "#39684C",
+    icon: "banknote",
+    placeholder: "Contoh: Dompet Tunai",
+    defaultName: "Tunai",
+  },
+  bank: {
+    color: "#005869",
+    icon: "landmark",
+    placeholder: "Contoh: BCA, Mandiri, BRI",
+    defaultName: "Rekening Bank",
+  },
+  ewallet: {
+    color: "#B4432C",
+    icon: "smartphone",
+    placeholder: "Contoh: GoPay, OVO, Dana",
+    defaultName: "E-Wallet",
+  },
+};
+
+/** Pool kategori untuk Onboarding Wizard (14 kategori bawaan + 3 kategori profil opsional) */
+export const ONBOARDING_CATEGORY_POOL: DefaultCategoryTemplate[] = [
+  ...DEFAULT_CATEGORIES.filter((c) => c.type === "expense" && c.key !== "exp-other"),
+  {
+    key: "exp-education",
+    name: "Pendidikan",
+    type: "expense",
+    color: "#7A5195",
+    icon: "graduation-cap",
+  },
+  ...DEFAULT_CATEGORIES.filter((c) => c.key === "exp-other"),
+  ...DEFAULT_CATEGORIES.filter((c) => c.type === "income" && c.key !== "inc-other"),
+  {
+    key: "inc-allowance",
+    name: "Uang Saku",
+    type: "income",
+    color: "#C27D1A",
+    icon: "coins",
+  },
+  {
+    key: "inc-business",
+    name: "Usaha",
+    type: "income",
+    color: "#005869",
+    icon: "store",
+  },
+  ...DEFAULT_CATEGORIES.filter((c) => c.key === "inc-other"),
+];
+
+export type OnboardingProfileId =
+  | "employee"
+  | "student"
+  | "freelancer"
+  | "general";
+
+export interface OnboardingProfilePreset {
+  id: OnboardingProfileId;
+  label: string;
+  description: string;
+  icon: string;
+  categoryKeys: string[];
+}
+
+export const ONBOARDING_PROFILES: OnboardingProfilePreset[] = [
+  {
+    id: "employee",
+    label: "Pekerja / Karyawan",
+    description: "Gaji bulanan, bonus, pengeluaran rutin & tagihan harian.",
+    icon: "briefcase",
+    categoryKeys: [
+      "exp-food",
+      "exp-transport",
+      "exp-shopping",
+      "exp-bills",
+      "exp-housing",
+      "exp-entertainment",
+      "exp-health",
+      "exp-other",
+      "inc-salary",
+      "inc-bonus",
+      "inc-investment",
+      "inc-other",
+    ],
+  },
+  {
+    id: "student",
+    label: "Mahasiswa / Pelajar",
+    description: "Uang saku, kos, makan harian, transportasi & pendidikan.",
+    icon: "graduation-cap",
+    categoryKeys: [
+      "exp-food",
+      "exp-transport",
+      "exp-housing",
+      "exp-education",
+      "exp-entertainment",
+      "exp-shopping",
+      "exp-other",
+      "inc-allowance",
+      "inc-freelance",
+      "inc-gift",
+      "inc-other",
+    ],
+  },
+  {
+    id: "freelancer",
+    label: "Freelancer / Wirausaha",
+    description: "Pendapatan proyek/usaha, investasi, dan pengeluaran fleksibel.",
+    icon: "laptop",
+    categoryKeys: [
+      "exp-food",
+      "exp-transport",
+      "exp-bills",
+      "exp-shopping",
+      "exp-health",
+      "exp-entertainment",
+      "exp-other",
+      "inc-freelance",
+      "inc-business",
+      "inc-investment",
+      "inc-bonus",
+      "inc-other",
+    ],
+  },
+  {
+    id: "general",
+    label: "Umum",
+    description: "Paket lengkap 14 kategori standar untuk kebutuhan serbaguna.",
+    icon: "wallet",
+    categoryKeys: DEFAULT_CATEGORIES.map((c) => c.key),
+  },
+];

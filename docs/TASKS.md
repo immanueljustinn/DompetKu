@@ -43,13 +43,13 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 3: Landing Page, Autentikasi Google & Onboarding
-- [ ] **3.1** Bangun Landing Page (`/`) yang rapi & *portfolio-ready*:
+- [x] **3.1** Bangun Landing Page (`/`) yang rapi & *portfolio-ready*:
   - Hero section dengan CTA **"Coba Mode Demo"** dan **"Masuk dengan Google"**.
   - Preview fitur utama (Multi-Dompet, Budget Bulanan, Pengingat Rutin, Grafik Arus Kas).
   - Toggle Light/Dark mode di header.
-- [ ] **3.2** Buat halaman `/login` dengan tombol Google OAuth + opsi masuk Mode Demo.
-- [ ] **3.3** Buat route handler `/auth/callback/route.ts` untuk menukar *auth code* Supabase menjadi session.
-- [ ] **3.4** Buat modal/flow **Onboarding User Baru** (khusus user Google baru yang belum memiliki data): pilih **"Muat Data Contoh"** atau **"Mulai dari Awal (Kosong)"**.
+- [x] **3.2** Buat halaman `/login` dengan tombol Google OAuth + opsi masuk Mode Demo.
+- [x] **3.3** Buat route handler `/auth/callback/route.ts` untuk menukar *auth code* Supabase menjadi session.
+- [x] **3.4** Buat modal/flow **Onboarding Wizard 3 Langkah** (khusus user Google baru yang belum memiliki data): Langkah 1 Profil & Kategori → Langkah 2 Dompet & Saldo Awal (form dinamis) → Langkah 3 Ringkasan Konfirmasi (data contoh khusus di Mode Demo).
 
 **Kriteria Selesai:** Pengunjung bisa masuk ke Mode Demo dengan 1 klik, dan alur login Google OAuth terhubung dengan benar ke Supabase Auth.
 

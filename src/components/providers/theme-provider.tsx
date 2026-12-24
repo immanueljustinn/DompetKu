@@ -1,8 +1,30 @@
 "use client";
 
 import * as React from "react";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
-import { Toaster } from "sonner";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
+import { Toaster, type ToasterProps } from "sonner";
+
+function AppToaster() {
+  const { resolvedTheme } = useTheme();
+  const toasterTheme: ToasterProps["theme"] =
+    resolvedTheme === "dark"
+      ? "dark"
+      : resolvedTheme === "light"
+        ? "light"
+        : "system";
+
+  return (
+    <Toaster
+      theme={toasterTheme}
+      richColors
+      position="top-right"
+      closeButton
+      style={{
+        fontFamily: "var(--font-hanken-grotesk), system-ui, sans-serif",
+      }}
+    />
+  );
+}
 
 export function ThemeProvider({
   children,
@@ -11,7 +33,7 @@ export function ThemeProvider({
   return (
     <NextThemesProvider {...props}>
       {children}
-      <Toaster richColors position="top-right" closeButton />
+      <AppToaster />
     </NextThemesProvider>
   );
 }

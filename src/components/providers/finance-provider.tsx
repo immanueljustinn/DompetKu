@@ -16,6 +16,7 @@ import type {
   DataMode,
   DeleteResult,
   FinanceDataset,
+  OnboardingSetupInput,
   RecurringSchedule,
   Transaction,
   UpdateCategoryInput,
@@ -46,6 +47,7 @@ export interface FinanceContextValue extends FinanceDataset {
   resetDemoData: () => Promise<void>;
   completeOnboardingWithDemoData: () => Promise<void>;
   completeOnboardingEmpty: () => Promise<void>;
+  completeOnboardingWithSetup: (input: OnboardingSetupInput) => Promise<void>;
 
   createWallet: (input: CreateWalletInput) => Promise<Wallet>;
   updateWallet: (id: string, input: UpdateWalletInput) => Promise<Wallet>;
@@ -297,6 +299,20 @@ export function FinanceDataProvider({
     }
   }, [repository]);
 
+  const completeOnboardingWithSetup = React.useCallback(
+    async (input: OnboardingSetupInput) => {
+      if (!repository.seedUserWithSetup) return;
+      setIsLoading(true);
+      try {
+        const loaded = await repository.seedUserWithSetup(input);
+        setDataset(loaded);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository]
+  );
+
   // CRUD Wrappers
   const createWallet = React.useCallback(
     async (input: CreateWalletInput) => {
@@ -471,6 +487,7 @@ export function FinanceDataProvider({
       resetDemoData,
       completeOnboardingWithDemoData,
       completeOnboardingEmpty,
+      completeOnboardingWithSetup,
       createWallet,
       updateWallet,
       deleteWallet,
@@ -502,6 +519,7 @@ export function FinanceDataProvider({
       resetDemoData,
       completeOnboardingWithDemoData,
       completeOnboardingEmpty,
+      completeOnboardingWithSetup,
       createWallet,
       updateWallet,
       deleteWallet,

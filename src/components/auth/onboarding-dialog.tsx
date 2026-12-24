@@ -1,0 +1,959 @@
+"use client";
+
+import * as React from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Loader2,
+  Plus,
+  Trash2,
+  Wallet,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FinanceIcon } from "@/components/categories/category-icon";
+import { useFinance } from "@/components/providers/finance-provider";
+import {
+  DEFAULT_WALLET_META_BY_TYPE,
+  ONBOARDING_CATEGORY_POOL,
+  ONBOARDING_PROFILES,
+  WALLET_TYPE_LABELS,
+  WALLET_TYPE_OPTIONS,
+  type OnboardingProfileId,
+} from "@/lib/constants";
+import {
+  formatRupiah,
+  formatRupiahInput,
+  parseRupiahInput,
+} from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { WalletType } from "@/types/finance";
+
+type WizardStep = 1 | 2 | 3;
+
+interface WalletDraft {
+  tempId: string;
+  name: string;
+  type: WalletType;
+  balanceText: string;
+}
+
+const STEP_ITEMS: { step: WizardStep; label: string }[] = [
+  { step: 1, label: "Profil & Kategori" },
+  { step: 2, label: "Dompet" },
+  { step: 3, label: "Ringkasan" },
+];
+
+const MAX_ONBOARDING_WALLETS = 10;
+
+const WALLET_TYPE_CYCLE: WalletType[] = ["cash", "bank", "ewallet"];
+
+const EXPENSE_POOL = ONBOARDING_CATEGORY_POOL.filter(
+  (item) => item.type === "expense"
+);
+const INCOME_POOL = ONBOARDING_CATEGORY_POOL.filter(
+  (item) => item.type === "income"
+);
+
+const DEFAULT_WALLET_NAMES = new Set(
+  Object.values(DEFAULT_WALLET_META_BY_TYPE).map((meta) =>
+    meta.defaultName.toLowerCase()
+  )
+);
+
+function validateWalletDrafts(drafts: WalletDraft[]): {
+  valid: boolean;
+  message: string | null;
+} {
+  if (drafts.length === 0) {
+    return {
+      valid: false,
+      message: "Tambahkan minimal 1 dompet untuk mulai mencatat.",
+    };
+  }
+
+  const seenNames = new Set<string>();
+  for (const draft of drafts) {
+    const trimmed = draft.name.trim();
+    if (!trimmed) {
+      return {
+        valid: false,
+        message: "Semua dompet wajib memiliki nama.",
+      };
+    }
+    if (trimmed.length > 60) {
+      return {
+        valid: false,
+        message: `Nama dompet "${trimmed.slice(0, 20)}..." maksimal 60 karakter.`,
+      };
+    }
+    const normalized = trimmed.toLowerCase();
+    if (seenNames.has(normalized)) {
+      return {
+        valid: false,
+        message: `Nama dompet "${trimmed}" duplikat. Gunakan nama berbeda.`,
+      };
+    }
+    seenNames.add(normalized);
+  }
+
+  return { valid: true, message: null };
+}
+
+export function OnboardingDialog() {
+  const { needsOnboarding, user, completeOnboardingWithSetup } = useFinance();
+
+  const [step, setStep] = React.useState<WizardStep>(1);
+  const [selectedProfileId, setSelectedProfileId] =
+    React.useState<OnboardingProfileId | null>(null);
+  const [selectedCategoryKeys, setSelectedCategoryKeys] = React.useState<
+    string[]
+  >([]);
+  const [walletDrafts, setWalletDrafts] = React.useState<WalletDraft[]>([
+    {
+      tempId: "wallet-1",
+      name: DEFAULT_WALLET_META_BY_TYPE.cash.defaultName,
+      type: "cash",
+      balanceText: "",
+    },
+  ]);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  const nextWalletCounter = React.useRef(2);
+
+  const selectedProfile = React.useMemo(
+    () => ONBOARDING_PROFILES.find((p) => p.id === selectedProfileId) ?? null,
+    [selectedProfileId]
+  );
+
+  const selectedKeySet = React.useMemo(
+    () => new Set(selectedCategoryKeys),
+    [selectedCategoryKeys]
+  );
+
+  const selectedExpenseCategories = React.useMemo(
+    () => EXPENSE_POOL.filter((c) => selectedKeySet.has(c.key)),
+    [selectedKeySet]
+  );
+
+  const selectedIncomeCategories = React.useMemo(
+    () => INCOME_POOL.filter((c) => selectedKeySet.has(c.key)),
+    [selectedKeySet]
+  );
+
+  const step1Validation = React.useMemo(() => {
+    if (!selectedProfileId) {
+      return {
+        valid: false,
+        message: "Pilih salah satu profil di atas untuk melanjutkan.",
+      };
+    }
+    if (selectedExpenseCategories.length === 0) {
+      return {
+        valid: false,
+        message: "Pilih minimal 1 kategori Pengeluaran.",
+      };
+    }
+    if (selectedIncomeCategories.length === 0) {
+      return {
+        valid: false,
+        message: "Pilih minimal 1 kategori Pemasukan.",
+      };
+    }
+    return { valid: true, message: null };
+  }, [
+    selectedProfileId,
+    selectedExpenseCategories.length,
+    selectedIncomeCategories.length,
+  ]);
+
+  const step2Validation = validateWalletDrafts(walletDrafts);
+
+  const totalInitialBalance = walletDrafts.reduce(
+    (sum, draft) => sum + Math.max(0, parseRupiahInput(draft.balanceText)),
+    0
+  );
+
+  if (!needsOnboarding) return null;
+
+  const displayName =
+    user?.fullName?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "teman";
+
+  const handleSelectProfile = (profileId: OnboardingProfileId) => {
+    const preset = ONBOARDING_PROFILES.find((p) => p.id === profileId);
+    if (!preset) return;
+    setSelectedProfileId(profileId);
+    setSelectedCategoryKeys(preset.categoryKeys);
+  };
+
+  const handleToggleCategory = (key: string) => {
+    setSelectedCategoryKeys((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handleAddWallet = () => {
+    if (walletDrafts.length >= MAX_ONBOARDING_WALLETS) return;
+    const nextType =
+      WALLET_TYPE_CYCLE[walletDrafts.length % WALLET_TYPE_CYCLE.length];
+    const meta = DEFAULT_WALLET_META_BY_TYPE[nextType];
+
+    // Beri nama default unik jika sudah dipakai
+    const existingLower = new Set(
+      walletDrafts.map((w) => w.name.trim().toLowerCase())
+    );
+    let candidateName = meta.defaultName;
+    if (existingLower.has(candidateName.toLowerCase())) {
+      let suffix = 2;
+      while (existingLower.has(`${meta.defaultName} ${suffix}`.toLowerCase())) {
+        suffix += 1;
+      }
+      candidateName = `${meta.defaultName} ${suffix}`;
+    }
+
+    const tempId = `wallet-${nextWalletCounter.current}`;
+    nextWalletCounter.current += 1;
+
+    setWalletDrafts((prev) => [
+      ...prev,
+      {
+        tempId,
+        name: candidateName,
+        type: nextType,
+        balanceText: "",
+      },
+    ]);
+  };
+
+  const handleRemoveWallet = (tempId: string) => {
+    setWalletDrafts((prev) =>
+      prev.length <= 1 ? prev : prev.filter((w) => w.tempId !== tempId)
+    );
+  };
+
+  const handleUpdateWalletName = (tempId: string, name: string) => {
+    setWalletDrafts((prev) =>
+      prev.map((w) => (w.tempId === tempId ? { ...w, name } : w))
+    );
+  };
+
+  const handleUpdateWalletType = (tempId: string, newType: WalletType) => {
+    setWalletDrafts((prev) =>
+      prev.map((w) => {
+        if (w.tempId !== tempId) return w;
+        const trimmedLower = w.name.trim().toLowerCase();
+        const shouldAutoRename =
+          !trimmedLower || DEFAULT_WALLET_NAMES.has(trimmedLower);
+        return {
+          ...w,
+          type: newType,
+          name: shouldAutoRename
+            ? DEFAULT_WALLET_META_BY_TYPE[newType].defaultName
+            : w.name,
+        };
+      })
+    );
+  };
+
+  const handleUpdateWalletBalance = (tempId: string, rawValue: string) => {
+    const formatted = formatRupiahInput(rawValue, false);
+    setWalletDrafts((prev) =>
+      prev.map((w) =>
+        w.tempId === tempId ? { ...w, balanceText: formatted } : w
+      )
+    );
+  };
+
+  const handleNext = () => {
+    if (step === 1 && step1Validation.valid) {
+      setStep(2);
+    } else if (step === 2 && step2Validation.valid) {
+      setStep(3);
+    }
+  };
+
+  const handleBack = () => {
+    if (isSubmitting) return;
+    if (step === 2) setStep(1);
+    else if (step === 3) setStep(2);
+  };
+
+  const handleFinish = async () => {
+    if (!step1Validation.valid || !step2Validation.valid || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      const walletsPayload = walletDrafts.map((draft) => {
+        const meta = DEFAULT_WALLET_META_BY_TYPE[draft.type];
+        return {
+          name: draft.name.trim(),
+          type: draft.type,
+          balance: Math.max(0, parseRupiahInput(draft.balanceText)),
+          color: meta.color,
+          icon: meta.icon,
+        };
+      });
+
+      const categoriesPayload = [
+        ...selectedExpenseCategories,
+        ...selectedIncomeCategories,
+      ].map((cat) => ({
+        name: cat.name,
+        type: cat.type,
+        color: cat.color,
+        icon: cat.icon,
+        is_default: true,
+      }));
+
+      await completeOnboardingWithSetup({
+        wallets: walletsPayload,
+        categories: categoriesPayload,
+      });
+
+      toast.success("DompetKu siap digunakan!", {
+        description: `${walletsPayload.length} dompet dan ${categoriesPayload.length} kategori berhasil disiapkan.`,
+      });
+    } catch (err) {
+      toast.error("Gagal menyimpan pengaturan awal.", {
+        description:
+          err instanceof Error
+            ? err.message
+            : "Silakan coba beberapa saat lagi.",
+      });
+      setIsSubmitting(false);
+    }
+  };
+
+  const headerCopy: Record<WizardStep, { title: string; subtitle: string }> = {
+    1: {
+      title: `Selamat datang, ${displayName}!`,
+      subtitle:
+        "Pilih profil yang paling menggambarkan aktivitas keuanganmu, lalu sesuaikan kategori yang ingin dipakai.",
+    },
+    2: {
+      title: "Dompet yang Kamu Miliki",
+      subtitle:
+        "Tambahkan dompet harianmu (Tunai, Rekening Bank, atau E-Wallet). Saldo awal opsional dan bisa diatur nanti.",
+    },
+    3: {
+      title: "Ringkasan Pengaturan Awal",
+      subtitle:
+        "Periksa kembali dompet dan kategori pilihanmu sebelum mulai mencatat di DompetKu.",
+    },
+  };
+
+  return (
+    <Dialog open={needsOnboarding} disablePointerDismissal>
+      <DialogContent
+        showCloseButton={false}
+        className="sm:max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-card dark:bg-surface-container-low border-outline-variant p-0 overflow-hidden gap-0"
+      >
+        {/* Top Header + 3-Step Indicator */}
+        <div className="px-6 pt-6 pb-4 sm:px-8 sm:pt-7 border-b border-outline-variant bg-surface-container-low/60 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2">
+              <span className="w-8 h-8 rounded-lg bg-primary text-primary-foreground inline-flex items-center justify-center shrink-0">
+                <Wallet
+                  className="w-4 h-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="font-display text-sm font-semibold text-foreground">
+                Pengaturan Awal DompetKu
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-muted-foreground">
+              Langkah {step} dari 3
+            </span>
+          </div>
+
+          {/* Stepper Bar */}
+          <ol
+            aria-label="Tahapan pengaturan awal"
+            className="grid grid-cols-3 gap-2"
+          >
+            {STEP_ITEMS.map((item) => {
+              const isActive = step === item.step;
+              const isCompleted = step > item.step;
+              return (
+                <li key={item.step} className="flex flex-col gap-1.5">
+                  <div
+                    className={cn(
+                      "h-1.5 rounded-full transition-colors",
+                      isCompleted || isActive
+                        ? "bg-primary"
+                        : "bg-outline-variant/60"
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      "text-[11px] font-medium truncate",
+                      isActive
+                        ? "text-foreground font-semibold"
+                        : isCompleted
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                    )}
+                  >
+                    {item.step}. {item.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <DialogHeader className="text-left gap-1">
+            <DialogTitle className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+              {headerCopy[step].title}
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm text-muted-foreground text-pretty">
+              {headerCopy[step].subtitle}
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        {/* Scrollable Step Body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6 flex flex-col gap-5">
+          {/* ==================== STEP 1: PROFIL & KATEGORI ==================== */}
+          {step === 1 && (
+            <>
+              <div className="flex flex-col gap-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  1. Pilih Profil Cepat
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Profil keuangan pengguna"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                >
+                  {ONBOARDING_PROFILES.map((profile) => {
+                    const isSelected = selectedProfileId === profile.id;
+                    return (
+                      <button
+                        key={profile.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={isSubmitting}
+                        onClick={() => handleSelectProfile(profile.id)}
+                        className={cn(
+                          "text-left rounded-2xl p-4 flex items-start gap-3 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                          isSelected
+                            ? "border-2 border-primary bg-surface-container-low ring-2 ring-primary/15"
+                            : "border border-outline-variant bg-card dark:bg-surface-container hover:bg-surface-container-low"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 mt-0.5",
+                            isSelected
+                              ? "bg-primary-container text-on-primary-container"
+                              : "bg-surface-container-high text-foreground"
+                          )}
+                        >
+                          <FinanceIcon
+                            name={profile.icon}
+                            className="w-4 h-4"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-sm font-semibold text-foreground">
+                              {profile.label}
+                            </span>
+                            {isSelected ? (
+                              <CheckCircle2
+                                className="w-4 h-4 text-primary shrink-0"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <span
+                                className="w-4 h-4 rounded-full border-2 border-outline-variant shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
+                            {profile.description}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Category Toggle Chips */}
+              {selectedProfile ? (
+                <div className="flex flex-col gap-4 pt-2 border-t border-outline-variant">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      2. Sesuaikan Kategori ({selectedCategoryKeys.length}{" "}
+                      dipilih)
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Klik chip untuk aktif / nonaktif
+                    </span>
+                  </div>
+
+                  {/* Pengeluaran */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      Pengeluaran ({selectedExpenseCategories.length})
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {EXPENSE_POOL.map((cat) => {
+                        const active = selectedKeySet.has(cat.key);
+                        return (
+                          <button
+                            key={cat.key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleToggleCategory(cat.key)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                              active
+                                ? "bg-primary text-primary-foreground border border-primary"
+                                : "bg-surface-container-low text-muted-foreground border border-outline-variant hover:text-foreground hover:bg-surface-container"
+                            )}
+                          >
+                            <FinanceIcon
+                              name={cat.icon}
+                              className="w-3.5 h-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{cat.name}</span>
+                            {active && (
+                              <Check
+                                className="w-3 h-3 shrink-0"
+                                strokeWidth={2.25}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Pemasukan */}
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      Pemasukan ({selectedIncomeCategories.length})
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {INCOME_POOL.map((cat) => {
+                        const active = selectedKeySet.has(cat.key);
+                        return (
+                          <button
+                            key={cat.key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => handleToggleCategory(cat.key)}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                              active
+                                ? "bg-secondary text-secondary-foreground border border-secondary"
+                                : "bg-surface-container-low text-muted-foreground border border-outline-variant hover:text-foreground hover:bg-surface-container"
+                            )}
+                          >
+                            <FinanceIcon
+                              name={cat.icon}
+                              className="w-3.5 h-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>{cat.name}</span>
+                            {active && (
+                              <Check
+                                className="w-3 h-3 shrink-0"
+                                strokeWidth={2.25}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/50 px-4 py-5 text-center text-xs text-muted-foreground">
+                  Pilih salah satu profil di atas untuk menampilkan paket
+                  kategori yang langsung bisa kamu sesuaikan.
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ==================== STEP 2: DOMPET DINAMIS ==================== */}
+          {step === 2 && (
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
+                {walletDrafts.map((draft, index) => {
+                  const meta = DEFAULT_WALLET_META_BY_TYPE[draft.type];
+                  return (
+                    <div
+                      key={draft.tempId}
+                      className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-7 h-7 rounded-lg text-white inline-flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: meta.color }}
+                          >
+                            <FinanceIcon
+                              name={meta.icon}
+                              className="w-3.5 h-3.5"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <span className="text-xs font-semibold text-foreground">
+                            Dompet #{index + 1}
+                          </span>
+                        </div>
+
+                        {walletDrafts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveWallet(draft.tempId)}
+                            aria-label={`Hapus dompet ${index + 1}`}
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger-container/60 transition-colors cursor-pointer"
+                          >
+                            <Trash2
+                              className="w-3.5 h-3.5"
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                            />
+                            <span>Hapus</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Tipe Dompet Pills */}
+                      <div className="flex flex-wrap gap-2">
+                        {WALLET_TYPE_OPTIONS.map((opt) => {
+                          const isTypeActive = draft.type === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              aria-pressed={isTypeActive}
+                              onClick={() =>
+                                handleUpdateWalletType(draft.tempId, opt.value)
+                              }
+                              className={cn(
+                                "rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                                isTypeActive
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-card dark:bg-surface-container text-muted-foreground border border-outline-variant hover:text-foreground"
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Nama & Saldo Awal */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1.5">
+                          <Label
+                            htmlFor={`wallet-name-${draft.tempId}`}
+                            className="text-xs font-medium text-muted-foreground"
+                          >
+                            Nama Dompet
+                          </Label>
+                          <Input
+                            id={`wallet-name-${draft.tempId}`}
+                            value={draft.name}
+                            maxLength={60}
+                            placeholder={meta.placeholder}
+                            onChange={(e) =>
+                              handleUpdateWalletName(
+                                draft.tempId,
+                                e.target.value
+                              )
+                            }
+                            className="bg-card dark:bg-surface-container border-outline-variant"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <Label
+                            htmlFor={`wallet-balance-${draft.tempId}`}
+                            className="text-xs font-medium text-muted-foreground"
+                          >
+                            Saldo Awal{" "}
+                            <span className="font-normal opacity-75">
+                              (Opsional)
+                            </span>
+                          </Label>
+                          <div className="relative flex items-center">
+                            <span className="pointer-events-none absolute left-3 text-xs font-mono font-medium text-muted-foreground">
+                              Rp
+                            </span>
+                            <Input
+                              id={`wallet-balance-${draft.tempId}`}
+                              inputMode="numeric"
+                              value={draft.balanceText}
+                              placeholder="0"
+                              onChange={(e) =>
+                                handleUpdateWalletBalance(
+                                  draft.tempId,
+                                  e.target.value
+                                )
+                              }
+                              className="pl-9 font-mono tabular-nums bg-card dark:bg-surface-container border-outline-variant"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAddWallet}
+                disabled={walletDrafts.length >= MAX_ONBOARDING_WALLETS}
+                className="w-full rounded-2xl border border-dashed border-outline-variant hover:border-primary/60 hover:bg-surface-container-low py-3 px-4 inline-flex items-center justify-center gap-2 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+              >
+                <Plus className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
+                <span>
+                  Tambah Dompet ({walletDrafts.length}/{MAX_ONBOARDING_WALLETS})
+                </span>
+              </button>
+
+              {!step2Validation.valid && step2Validation.message && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-danger-container text-on-danger-container px-3.5 py-2.5 flex items-center gap-2 text-xs font-medium"
+                >
+                  <AlertCircle
+                    className="w-4 h-4 shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>{step2Validation.message}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== STEP 3: RINGKASAN ==================== */}
+          {step === 3 && (
+            <div className="flex flex-col gap-4">
+              {/* Total Saldo Awal Card */}
+              <div className="rounded-2xl bg-primary-container text-on-primary-container p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-xs font-medium opacity-90">
+                    Total Saldo Awal ({walletDrafts.length} Dompet)
+                  </span>
+                  <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-primary-foreground">
+                    {formatRupiah(totalInitialBalance)}
+                  </p>
+                </div>
+                {selectedProfile && (
+                  <span className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full bg-background text-foreground px-3 py-1 text-xs font-semibold">
+                    <FinanceIcon
+                      name={selectedProfile.icon}
+                      className="w-3.5 h-3.5 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>{selectedProfile.label}</span>
+                  </span>
+                )}
+              </div>
+
+              {/* Daftar Dompet */}
+              <div className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Dompet yang Akan Dibuat ({walletDrafts.length})
+                </span>
+                <ul className="flex flex-col divide-y divide-outline-variant/60">
+                  {walletDrafts.map((draft) => {
+                    const meta = DEFAULT_WALLET_META_BY_TYPE[draft.type];
+                    const amount = Math.max(
+                      0,
+                      parseRupiahInput(draft.balanceText)
+                    );
+                    return (
+                      <li
+                        key={draft.tempId}
+                        className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-8 h-8 rounded-lg text-white inline-flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: meta.color }}
+                          >
+                            <FinanceIcon
+                              name={meta.icon}
+                              className="w-4 h-4"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-foreground truncate">
+                              {draft.name.trim()}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {WALLET_TYPE_LABELS[draft.type]}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-sm font-semibold tabular-nums text-foreground shrink-0">
+                          {formatRupiah(amount)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {/* Ringkasan Kategori */}
+              <div className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Kategori yang Akan Dibuat (
+                  {selectedExpenseCategories.length +
+                    selectedIncomeCategories.length}
+                  )
+                </span>
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-foreground mr-1">
+                      Pengeluaran ({selectedExpenseCategories.length}):
+                    </span>
+                    {selectedExpenseCategories.map((cat) => (
+                      <span
+                        key={cat.key}
+                        className="inline-flex items-center gap-1 rounded-full bg-card dark:bg-surface-container border border-outline-variant px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+                      >
+                        <FinanceIcon
+                          name={cat.icon}
+                          className="w-3 h-3 text-primary"
+                          aria-hidden="true"
+                        />
+                        {cat.name}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-foreground mr-1">
+                      Pemasukan ({selectedIncomeCategories.length}):
+                    </span>
+                    {selectedIncomeCategories.map((cat) => (
+                      <span
+                        key={cat.key}
+                        className="inline-flex items-center gap-1 rounded-full bg-card dark:bg-surface-container border border-outline-variant px-2.5 py-0.5 text-[11px] font-medium text-foreground"
+                      >
+                        <FinanceIcon
+                          name={cat.icon}
+                          className="w-3 h-3 text-secondary"
+                          aria-hidden="true"
+                        />
+                        {cat.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground text-pretty">
+                Semua dompet, kategori, anggaran bulanan, dan jadwal rutin tetap
+                dapat kamu tambah atau ubah kapan saja di dalam aplikasi.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Footer Navigation */}
+        <div className="px-6 py-4 sm:px-8 border-t border-outline-variant bg-surface-container-low/60 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {step > 1 ? (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleBack}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-card dark:bg-surface-container hover:bg-surface-container-high px-4 py-2 text-sm font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <ArrowLeft
+                  className="w-4 h-4"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Kembali</span>
+              </button>
+            ) : (
+              <p className="text-xs font-medium text-muted-foreground">
+                {step1Validation.message ??
+                  `Profil: ${selectedProfile?.label ?? ""}`}
+              </p>
+            )}
+          </div>
+
+          {step < 3 ? (
+            <button
+              type="button"
+              disabled={
+                (step === 1 && !step1Validation.valid) ||
+                (step === 2 && !step2Validation.valid)
+              }
+              onClick={handleNext}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-2.5 text-sm font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+            >
+              <span>Lanjutkan</span>
+              <ArrowRight
+                className="w-4 h-4 shrink-0"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleFinish}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-2.5 text-sm font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2
+                    className="w-4 h-4 animate-spin shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>Menyimpan Pengaturan...</span>
+                </>
+              ) : (
+                <>
+                  <Check
+                    className="w-4 h-4 shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Mulai Gunakan DompetKu</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
