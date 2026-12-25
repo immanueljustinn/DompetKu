@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
+import { useThemeTransition } from "@/components/shared/use-theme-transition";
 import {
   Check,
   Cloud,
@@ -21,7 +21,9 @@ import {
   Sun,
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "motion/react";
 
+import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import { GoogleSignInButton } from "@/components/auth/auth-buttons";
 import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
@@ -99,7 +101,7 @@ export function SettingsSkeleton() {
 
 export function SettingsView() {
   const router = useRouter();
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setThemeWithTransition } = useThemeTransition();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -154,8 +156,11 @@ export function SettingsView() {
     [categories]
   );
 
-  const handleSelectTheme = (nextTheme: ThemeOptionValue) => {
-    setTheme(nextTheme);
+  const handleSelectTheme = (
+    nextTheme: ThemeOptionValue,
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
+    setThemeWithTransition(nextTheme, event);
     const labelMap: Record<ThemeOptionValue, string> = {
       light: "Tema Terang diaktifkan",
       dark: "Tema Gelap diaktifkan",
@@ -271,7 +276,7 @@ export function SettingsView() {
       : "system";
 
   return (
-    <div className="max-w-3xl flex flex-col gap-6">
+    <div className="motion-stagger max-w-3xl flex flex-col gap-6">
       {/* Page Header */}
       <header className="flex flex-col gap-0.5">
         <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
@@ -402,18 +407,26 @@ export function SettingsView() {
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                onClick={() => handleSelectTheme(option.value)}
+                onClick={(event) => handleSelectTheme(option.value, event)}
                 className={cn(
-                  "relative rounded-xl border p-3 sm:p-4 text-center sm:text-left transition-all duration-150 flex flex-col items-center sm:items-stretch gap-2 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                  "relative rounded-xl border p-3 sm:p-4 text-center sm:text-left transition-colors duration-150 flex flex-col items-center sm:items-stretch gap-2 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                   isSelected
-                    ? "border-primary bg-primary-container/10 dark:bg-primary-container/25"
+                    ? "border-transparent"
                     : "border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-high/70"
                 )}
               >
-                <div className="flex items-center justify-center sm:justify-between gap-2 w-full">
+                {isSelected && (
+                  <motion.span
+                    layoutId="settings-theme-active-ring"
+                    aria-hidden="true"
+                    transition={SNAPPY_SPRING}
+                    className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary bg-primary-container/10 dark:bg-primary-container/25"
+                  />
+                )}
+                <div className="relative z-10 flex items-center justify-center sm:justify-between gap-2 w-full">
                   <span
                     className={cn(
-                      "size-9 rounded-full inline-flex items-center justify-center",
+                      "size-9 rounded-full inline-flex items-center justify-center transition-colors",
                       isSelected
                         ? "bg-primary text-primary-foreground"
                         : "bg-surface-container text-muted-foreground"
@@ -429,7 +442,7 @@ export function SettingsView() {
                   )}
                 </div>
 
-                <div>
+                <div className="relative z-10">
                   <p className="text-xs sm:text-sm font-semibold text-foreground">
                     {option.label}
                   </p>

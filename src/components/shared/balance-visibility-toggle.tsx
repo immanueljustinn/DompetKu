@@ -2,6 +2,11 @@
 
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ICON_SWAP_TRANSITION,
+  SNAPPY_SPRING,
+} from "@/components/motion/motion-primitives";
 import { useBalanceVisibility } from "@/components/shared/use-balance-visibility";
 import { cn } from "@/lib/utils";
 
@@ -21,14 +26,16 @@ export function BalanceVisibilityToggle({
     : "Sembunyikan saldo dan nominal";
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={toggleBalanceVisibility}
+      whileTap={{ scale: 0.9 }}
+      transition={SNAPPY_SPRING}
       aria-pressed={isHidden}
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center justify-center rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
+        "relative inline-flex items-center justify-center overflow-hidden rounded-full border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
         isHidden
           ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15 dark:bg-primary/20"
           : "border-outline-variant bg-surface-container-low text-foreground hover:bg-surface-container-high",
@@ -36,11 +43,22 @@ export function BalanceVisibilityToggle({
         className
       )}
     >
-      {isHidden ? (
-        <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      )}
-    </button>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={isHidden ? "hidden" : "visible"}
+          initial={{ opacity: 0, scale: 0.7 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.7 }}
+          transition={ICON_SWAP_TRANSITION}
+          className="inline-flex items-center justify-center"
+        >
+          {isHidden ? (
+            <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </motion.span>
+      </AnimatePresence>
+    </motion.button>
   );
 }

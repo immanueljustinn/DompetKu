@@ -3,7 +3,9 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
+import { WARM_EASE } from "@/components/motion/motion-primitives";
 import { GoogleSignInButton } from "@/components/auth/auth-buttons";
 import { useFinance } from "@/components/providers/finance-provider";
 
@@ -27,9 +29,12 @@ export function DemoModeBanner() {
   };
 
   return (
-    <div
+    <motion.div
       role="status"
       aria-live="polite"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: WARM_EASE }}
       className="border-b border-outline-variant bg-warning-container/60 dark:bg-warning-container/35 text-on-warning-container"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:flex-wrap sm:gap-2.5">
@@ -78,6 +83,6 @@ export function DemoModeBanner() {
           />
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

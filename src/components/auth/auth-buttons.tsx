@@ -3,7 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
 import { toast } from "sonner";
+import {
+  SNAPPY_SPRING,
+  TACTILE_HOVER,
+  TACTILE_TAP,
+} from "@/components/motion/motion-primitives";
 import { useFinance } from "@/components/providers/finance-provider";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -82,12 +88,15 @@ export function GoogleSignInButton({
   };
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={handleGoogleSignIn}
       disabled={isLoading}
+      whileHover={isLoading ? undefined : TACTILE_HOVER}
+      whileTap={isLoading ? undefined : TACTILE_TAP}
+      transition={SNAPPY_SPRING}
       className={cn(
-        "inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-all duration-150 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
+        "inline-flex items-center justify-center gap-2.5 rounded-full font-semibold transition-colors duration-150 disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
         size === "lg" ? "px-6 py-3 text-sm" : "px-5 py-2.5 text-sm",
         variant === "primary"
           ? "bg-primary text-primary-foreground hover:opacity-90"
@@ -101,7 +110,7 @@ export function GoogleSignInButton({
         <GoogleIcon />
       )}
       <span>{isLoading ? "Menghubungkan..." : label}</span>
-    </button>
+    </motion.button>
   );
 }
 
@@ -138,12 +147,15 @@ export function DemoModeButton({
   };
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={handleEnterDemo}
       disabled={isLoading}
+      whileHover={isLoading ? undefined : TACTILE_HOVER}
+      whileTap={isLoading ? undefined : TACTILE_TAP}
+      transition={SNAPPY_SPRING}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
+        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors duration-150 disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
         size === "lg" ? "px-6 py-3 text-sm" : "px-5 py-2.5 text-sm",
         variant === "primary"
           ? "bg-primary text-primary-foreground hover:opacity-90"
@@ -164,6 +176,6 @@ export function DemoModeButton({
         />
       )}
       <span>{isLoading ? "Memuat Data Demo..." : label}</span>
-    </button>
+    </motion.button>
   );
 }

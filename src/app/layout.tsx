@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Hanken_Grotesk, Source_Code_Pro } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { FinanceDataProvider } from "@/components/providers/finance-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -53,9 +54,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           attribute="class"
           defaultTheme="system"
           enableSystem
-          disableTransitionOnChange
         >
-          <FinanceDataProvider>{children}</FinanceDataProvider>
+          <FinanceDataProvider>
+            <MotionProvider>{children}</MotionProvider>
+          </FinanceDataProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { BarChart3 } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { formatMonthLabel } from "@/lib/format";
@@ -126,6 +127,7 @@ export function CashflowTrendChart({
     () => false
   );
   const { formatAmount, isHidden } = useFormatRupiah();
+  const prefersReducedMotion = useReducedMotion();
 
   const hasData = React.useMemo(
     () => data.some((d) => d.income > 0 || d.expense > 0),
@@ -258,6 +260,9 @@ export function CashflowTrendChart({
                   fill="var(--chart-1)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={22}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={550}
+                  animationEasing="ease-out"
                 />
                 <Bar
                   dataKey="expense"
@@ -265,6 +270,9 @@ export function CashflowTrendChart({
                   fill="var(--chart-2)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={22}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={550}
+                  animationEasing="ease-out"
                 />
               </BarChart>
             </ResponsiveContainer>

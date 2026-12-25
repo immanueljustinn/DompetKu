@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import * as React from "react";
+import { gsap } from "gsap";
+import { useGSAP } from "@gsap/react";
+import { tweenCountUp } from "@/components/landing/landing-motion";
 import {
   AlertCircle,
   ArrowLeft,
@@ -35,8 +39,44 @@ export function LoginView({
     ? ERROR_MESSAGES[errorCode] ?? "Terjadi kendala saat masuk. Silakan coba lagi."
     : null;
 
+  const scopeRef = React.useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+        tl.fromTo(
+          "[data-hero-item='editorial']",
+          { opacity: 0, x: -24 },
+          { opacity: 1, x: 0, duration: 0.8, stagger: 0.1 }
+        )
+          .fromTo(
+            "[data-hero-item='auth']",
+            { opacity: 0, y: 28, scale: 0.98 },
+            { opacity: 1, y: 0, scale: 1, duration: 0.85 },
+            0.1
+          )
+          .from(
+            "[data-login-action]",
+            { opacity: 0, y: 10, duration: 0.5, stagger: 0.07, ease: "power2.out" },
+            0.35
+          );
+
+        gsap.utils
+          .toArray<HTMLElement>("[data-login-countup]")
+          .forEach((el) => tweenCountUp(el, { duration: 1.2, delay: 0.3 }));
+      });
+      return () => mm.revert();
+    },
+    { scope: scopeRef }
+  );
+
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-background text-foreground">
+    <div
+      ref={scopeRef}
+      className="gsap-hero-init min-h-screen flex flex-col justify-between bg-background text-foreground"
+    >
       {/* Top Bar — selaras dengan Landing Page (tinggi & garis pemisah sama) */}
       <header className="sticky top-0 z-20 border-b border-outline-variant/80 bg-background/90 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -78,7 +118,7 @@ export function LoginView({
           aria-label="Ringkasan nilai DompetKu"
           className="hidden lg:flex lg:col-span-6 flex-col gap-6 pr-6"
         >
-          <div className="flex flex-col gap-2">
+          <div data-hero-item="editorial" className="flex flex-col gap-2">
             <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-foreground text-balance">
               Keuangan Rapi, Tanpa Rumit.
             </h1>
@@ -89,13 +129,20 @@ export function LoginView({
           </div>
 
           {/* Compact Snapshot Card */}
-          <div className="rounded-3xl bg-surface-container-low border border-outline-variant p-6 flex flex-col gap-4">
+          <div
+            data-hero-item="editorial"
+            className="card-lift rounded-3xl bg-surface-container-low border border-outline-variant p-6 flex flex-col gap-4"
+          >
             <div className="flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-medium text-muted-foreground">
                   Contoh Saldo Demo
                 </span>
-                <p className="font-mono text-xl font-semibold tabular-nums text-foreground mt-0.5">
+                <p
+                  data-login-countup
+                  data-countup="18750000"
+                  className="font-mono text-xl font-semibold tabular-nums text-foreground mt-0.5"
+                >
                   Rp 18.750.000
                 </p>
               </div>
@@ -143,7 +190,10 @@ export function LoginView({
           aria-label="Pilihan masuk akun"
           className="col-span-1 lg:col-span-6 flex justify-center lg:justify-end"
         >
-          <div className="w-full max-w-md rounded-3xl bg-card dark:bg-surface-container-low border border-outline-variant p-6 lg:p-8 flex flex-col gap-6">
+          <div
+            data-hero-item="auth"
+            className="w-full max-w-md rounded-3xl bg-card dark:bg-surface-container-low border border-outline-variant p-6 lg:p-8 flex flex-col gap-6"
+          >
             {/* Brand & Heading — centered on mobile, left-aligned on desktop */}
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left gap-2">
               <span className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground inline-flex lg:hidden items-center justify-center mb-1">
@@ -182,7 +232,7 @@ export function LoginView({
             )}
 
             {/* Actions */}
-            <div className="flex flex-col gap-3">
+            <div data-login-action className="flex flex-col gap-3">
               <GoogleSignInButton
                 nextPath={nextPath}
                 size="lg"
@@ -206,7 +256,10 @@ export function LoginView({
             </div>
 
             {/* Demo Mode Info Box */}
-            <div className="rounded-2xl bg-surface-container-low dark:bg-surface-container border border-outline-variant p-4 flex items-start gap-3">
+            <div
+              data-login-action
+              className="rounded-2xl bg-surface-container-low dark:bg-surface-container border border-outline-variant p-4 flex items-start gap-3"
+            >
               <ShieldCheck
                 className="w-4 h-4 text-secondary shrink-0 mt-0.5"
                 strokeWidth={1.75}

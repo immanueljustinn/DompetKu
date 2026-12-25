@@ -14,7 +14,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 
+import { WARM_EASE } from "@/components/motion/motion-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -158,7 +160,7 @@ function CategoryItem({
   }
 
   return (
-    <article className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex items-center justify-between gap-3">
+    <article className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex items-center justify-between gap-3">
       {content}
     </article>
   );
@@ -317,7 +319,14 @@ export function CategoriesView() {
     const totalAmount = isIncome ? monthlyTotals.income : monthlyTotals.expense;
 
     return (
-      <TabsContent value={type} className="mt-5 flex flex-col gap-5">
+      <TabsContent value={type} className="mt-5">
+        <motion.div
+          key={type}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: WARM_EASE }}
+          className="flex flex-col gap-5"
+        >
         {/* Ringkasan Total Bulan Berjalan (Adopsi Stitch) */}
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container px-4 py-3">
           <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground min-w-0">
@@ -404,7 +413,7 @@ export function CategoriesView() {
             </div>
 
             {/* Desktop Grid Layout (Responsif md:2 xl:3) */}
-            <div className="hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            <div className="motion-stagger hidden md:grid md:grid-cols-2 xl:grid-cols-3 gap-3.5">
               {list.map((category) => (
                 <CategoryItem
                   key={category.id}
@@ -459,8 +468,15 @@ export function CategoriesView() {
               )}
             </button>
 
+            <AnimatePresence initial={false}>
             {showArchived && (
-              <div className="border-t border-outline-variant divide-y divide-outline-variant/70">
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: WARM_EASE }}
+                className="overflow-hidden border-t border-outline-variant divide-y divide-outline-variant/70"
+              >
                 {archivedByTab.map((category) => (
                   <div
                     key={category.id}
@@ -504,10 +520,12 @@ export function CategoriesView() {
                     </Button>
                   </div>
                 ))}
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
           </section>
         )}
+        </motion.div>
       </TabsContent>
     );
   };

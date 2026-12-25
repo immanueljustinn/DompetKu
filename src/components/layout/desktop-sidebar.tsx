@@ -4,6 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Plus, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import {
+  SNAPPY_SPRING,
+  TACTILE_HOVER,
+  TACTILE_TAP,
+} from "@/components/motion/motion-primitives";
 import { BalanceVisibilityToggle } from "@/components/shared/balance-visibility-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -84,19 +90,27 @@ export function DesktopSidebar({
 
       {/* Primary CTA */}
       <div className="px-3.5 pt-5 pb-3">
-        <button
+        <motion.button
           type="button"
           onClick={() => openTransactionModal()}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-3.5 py-2.5 text-sm font-semibold shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+          whileHover={TACTILE_HOVER}
+          whileTap={TACTILE_TAP}
+          transition={SNAPPY_SPRING}
+          className="group w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-3.5 py-2.5 text-sm font-semibold shadow-xs transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
         >
-          <Plus className="w-4 h-4 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+          <Plus
+            className="w-4 h-4 shrink-0 transition-transform duration-200 ease-(--ease-warm-out) group-hover:rotate-90"
+            strokeWidth={2.25}
+            aria-hidden="true"
+          />
           <span className="truncate">Catat Transaksi</span>
-        </button>
+        </motion.button>
       </div>
 
       {/* Main Navigation */}
       <nav
         aria-label="Navigasi utama"
+        data-lenis-prevent
         className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-1"
       >
         {APP_NAV_ITEMS.map((item) => {
@@ -111,15 +125,23 @@ export function DesktopSidebar({
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "relative group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active
-                  ? "bg-primary-container/15 text-primary dark:bg-primary-container/30 dark:text-primary font-semibold"
+                  ? "text-primary font-semibold"
                   : "text-muted-foreground hover:bg-surface-container-high hover:text-foreground font-medium"
               )}
             >
+              {active && (
+                <motion.span
+                  layoutId="desktop-sidebar-active-pill"
+                  aria-hidden="true"
+                  transition={SNAPPY_SPRING}
+                  className="absolute inset-0 rounded-xl bg-primary-container/15 dark:bg-primary-container/30"
+                />
+              )}
               <Icon
                 className={cn(
-                  "w-4.5 h-4.5 shrink-0 transition-colors",
+                  "relative z-10 w-4.5 h-4.5 shrink-0 transition-colors",
                   active
                     ? "text-primary"
                     : "text-muted-foreground group-hover:text-foreground"
@@ -127,11 +149,11 @@ export function DesktopSidebar({
                 strokeWidth={active ? 2 : 1.75}
                 aria-hidden="true"
               />
-              <span className="flex-1 truncate">{item.label}</span>
+              <span className="relative z-10 flex-1 truncate">{item.label}</span>
               {showDueBadge && (
                 <span
                   aria-label={`${dueRecurringCount} jadwal jatuh tempo`}
-                  className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warning-container text-on-warning-container font-mono text-[11px] font-semibold tabular-nums"
+                  className="relative z-10 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warning-container text-on-warning-container font-mono text-[11px] font-semibold tabular-nums"
                 >
                   {dueRecurringCount}
                 </span>

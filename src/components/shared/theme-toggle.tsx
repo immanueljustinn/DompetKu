@@ -1,8 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { useTheme } from "next-themes";
 import { Moon, Sun, SunMoon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ICON_SWAP_TRANSITION,
+  SNAPPY_SPRING,
+} from "@/components/motion/motion-primitives";
+import { useThemeTransition } from "@/components/shared/use-theme-transition";
 import { cn } from "@/lib/utils";
 
 interface ThemeToggleProps {
@@ -13,7 +18,7 @@ interface ThemeToggleProps {
 const emptySubscribe = () => () => {};
 
 export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setThemeWithTransition } = useThemeTransition();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -22,25 +27,42 @@ export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
 
   const isDark = mounted && resolvedTheme === "dark";
 
+  const iconKey = !mounted ? "pending" : isDark ? "sun" : "moon";
+
   return (
-    <button
+    <motion.button
       type="button"
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      onClick={(event) =>
+        setThemeWithTransition(isDark ? "light" : "dark", event)
+      }
+      whileTap={{ scale: 0.9 }}
+      transition={SNAPPY_SPRING}
       aria-label="Ubah tema terang atau gelap"
       title={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
       className={cn(
-        "inline-flex items-center justify-center rounded-full border border-outline-variant bg-surface-container-low text-foreground transition-colors duration-150 hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "relative inline-flex items-center justify-center overflow-hidden rounded-full border border-outline-variant bg-surface-container-low text-foreground transition-colors duration-150 hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
         size === "sm" ? "w-9 h-9" : "w-10 h-10",
         className
       )}
     >
-      {!mounted ? (
-        <SunMoon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      ) : isDark ? (
-        <Sun className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      ) : (
-        <Moon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-      )}
-    </button>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={iconKey}
+          initial={{ opacity: 0, rotate: -65, scale: 0.65 }}
+          animate={{ opacity: 1, rotate: 0, scale: 1 }}
+          exit={{ opacity: 0, rotate: 65, scale: 0.65 }}
+          transition={ICON_SWAP_TRANSITION}
+          className="inline-flex items-center justify-center"
+        >
+          {!mounted ? (
+            <SunMoon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          ) : isDark ? (
+            <Sun className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          ) : (
+            <Moon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+          )}
+        </motion.span>
+      </AnimatePresence>
+    </motion.button>
   );
 }

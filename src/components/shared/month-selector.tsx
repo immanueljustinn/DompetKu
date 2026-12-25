@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { WARM_EASE } from "@/components/motion/motion-primitives";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -32,6 +34,7 @@ export function MonthSelector({
   const isAll = value === "all";
   const effectiveMonth = isAll ? (currentMonthKey ?? "2026-01") : value;
   const lastMonthRef = React.useRef<string>(effectiveMonth);
+  const [direction, setDirection] = React.useState<1 | -1>(1);
 
   React.useEffect(() => {
     if (!isAll) {
@@ -40,16 +43,19 @@ export function MonthSelector({
   }, [isAll, value]);
 
   const handlePrev = () => {
+    setDirection(-1);
     const base = isAll ? (currentMonthKey ?? lastMonthRef.current) : value;
     onChange(getPreviousMonthKey(base));
   };
 
   const handleNext = () => {
+    setDirection(1);
     const base = isAll ? (currentMonthKey ?? lastMonthRef.current) : value;
     onChange(getNextMonthKey(base));
   };
 
   const handleToggleAll = () => {
+    setDirection(isAll ? 1 : -1);
     if (isAll) {
       onChange(currentMonthKey ?? lastMonthRef.current);
     } else {
@@ -81,16 +87,26 @@ export function MonthSelector({
 
         <span
           aria-live="polite"
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-w-35 sm:min-w-38 justify-center text-xs sm:text-sm font-semibold text-foreground select-none"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-w-35 sm:min-w-38 justify-center text-xs sm:text-sm font-semibold text-foreground select-none overflow-hidden"
         >
           <Calendar
             className="size-3.5 text-primary shrink-0"
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span className="truncate">
-            {isAll ? "Semua Bulan" : formatMonthLabel(value)}
-          </span>
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.span
+              key={value}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 14 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction * -14 }}
+              transition={{ duration: 0.16, ease: WARM_EASE }}
+              className="truncate"
+            >
+              {isAll ? "Semua Bulan" : formatMonthLabel(value)}
+            </motion.span>
+          </AnimatePresence>
         </span>
 
         <Button
@@ -122,15 +138,24 @@ export function MonthSelector({
         </button>
       )}
 
-      {showCurrentMonthShortcut && currentMonthKey && (
-        <button
-          type="button"
-          onClick={() => onChange(currentMonthKey)}
-          className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
-        >
-          Bulan Ini
-        </button>
-      )}
+      <AnimatePresence initial={false}>
+        {showCurrentMonthShortcut && currentMonthKey && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.92 }}
+            transition={{ duration: 0.16, ease: WARM_EASE }}
+            onClick={() => {
+              setDirection(currentMonthKey > value ? 1 : -1);
+              onChange(currentMonthKey);
+            }}
+            className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
+          >
+            Bulan Ini
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

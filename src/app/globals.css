@@ -244,3 +244,136 @@
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
+
+/* ==================== Motion — Warm Ledger ==================== */
+:root {
+  --ease-warm-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-warm-in: cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+/* Lenis smooth scroll (helper resmi) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Kartu: angkat halus saat hover (hanya perangkat dengan pointer presisi) */
+.card-lift {
+  transition:
+    transform 220ms var(--ease-warm-out),
+    box-shadow 220ms var(--ease-warm-out),
+    border-color 220ms var(--ease-warm-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -14px rgb(30 27 24 / 0.22);
+  }
+
+  .dark .card-lift:hover {
+    box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* Masuk berurutan untuk anak-anak grid/daftar */
+@keyframes warm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.motion-stagger > * {
+  animation: warm-rise 420ms var(--ease-warm-out) both;
+}
+
+.motion-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.motion-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.motion-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.motion-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.motion-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.motion-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.motion-stagger > *:nth-child(n + 8) { animation-delay: 280ms; }
+
+/* Header publik: bayangan halus saat halaman mulai di-scroll */
+.site-header {
+  transition:
+    box-shadow 240ms var(--ease-warm-out),
+    background-color 240ms var(--ease-warm-out);
+}
+
+.site-header.is-scrolled {
+  box-shadow: 0 8px 24px -18px rgb(30 27 24 / 0.35);
+}
+
+/* Hero publik disembunyikan sebelum timeline GSAP berjalan (anti-FOUC) */
+@media (prefers-reduced-motion: no-preference) {
+  .gsap-hero-init [data-hero-item] {
+    opacity: 0;
+  }
+}
+
+/* Transisi lembut pergantian tema Light <-> Dark (View Transitions API + fallback) */
+html.theme-vt-active::view-transition-old(root),
+html.theme-vt-active::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-vt-active::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-vt-active::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-vt-active *,
+html.theme-vt-active *::before,
+html.theme-vt-active *::after {
+  transition: none !important;
+}
+
+html.theme-fade-active,
+html.theme-fade-active *,
+html.theme-fade-active *::before,
+html.theme-fade-active *::after {
+  transition:
+    background-color 340ms var(--ease-warm-out),
+    color 340ms var(--ease-warm-out),
+    border-color 340ms var(--ease-warm-out),
+    fill 340ms var(--ease-warm-out),
+    stroke 340ms var(--ease-warm-out),
+    box-shadow 340ms var(--ease-warm-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-lift,
+  .card-lift:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .motion-stagger > * {
+    animation: none;
+  }
+}

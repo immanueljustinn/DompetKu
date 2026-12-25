@@ -12,6 +12,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "motion/react";
+import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import {
   Sheet,
   SheetContent,
@@ -100,12 +102,20 @@ export function MobileBottomNav({
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
+          "relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg",
           active
             ? "text-primary font-semibold"
             : "text-muted-foreground hover:text-foreground font-medium"
         )}
       >
+        {active && (
+          <motion.span
+            layoutId="mobile-bottom-nav-indicator"
+            aria-hidden="true"
+            transition={SNAPPY_SPRING}
+            className="absolute -top-1.25 left-1/2 -translate-x-1/2 h-0.75 w-7 rounded-full bg-primary"
+          />
+        )}
         <Icon
           className="w-5 h-5 shrink-0"
           strokeWidth={active ? 2.1 : 1.75}
@@ -128,14 +138,17 @@ export function MobileBottomNav({
 
           {/* Center FAB: + Catat Transaksi */}
           <div className="flex flex-col items-center justify-center">
-            <button
+            <motion.button
               type="button"
               onClick={() => openTransactionModal()}
               aria-label="Catat Transaksi"
-              className="w-12 h-12 -mt-5 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-background transition-transform duration-150 active:scale-95 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.9 }}
+              transition={SNAPPY_SPRING}
+              className="w-12 h-12 -mt-5 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-4 ring-background hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <Plus className="w-6 h-6" strokeWidth={2.25} aria-hidden="true" />
-            </button>
+            </motion.button>
           </div>
 
           {budgetsItem && renderPrimaryTab(budgetsItem)}
@@ -153,6 +166,14 @@ export function MobileBottomNav({
                 : "text-muted-foreground hover:text-foreground font-medium"
             )}
           >
+            {moreActive && (
+              <motion.span
+                layoutId="mobile-bottom-nav-indicator"
+                aria-hidden="true"
+                transition={SNAPPY_SPRING}
+                className="absolute -top-1.25 left-1/2 -translate-x-1/2 h-0.75 w-7 rounded-full bg-primary"
+              />
+            )}
             <span className="relative inline-flex">
               <Menu
                 className="w-5 h-5 shrink-0"

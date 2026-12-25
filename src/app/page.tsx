@@ -16,6 +16,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { LandingMotion } from "@/components/landing/landing-motion";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import {
   DemoModeButton,
@@ -84,9 +85,16 @@ const CASHFLOW_BARS = [
 
 export default function LandingPage() {
   return (
+    <LandingMotion>
+    <noscript>
+      <style>{`.gsap-hero-init [data-hero-item]{opacity:1 !important}`}</style>
+    </noscript>
     <div className="min-h-screen flex flex-col bg-background text-foreground">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-outline-variant/80 bg-background/90 backdrop-blur-sm">
+      <header
+        data-site-header
+        className="site-header sticky top-0 z-20 border-b border-outline-variant/80 bg-background/90 backdrop-blur-sm"
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <BrandLogo href="/" />
           <div className="flex items-center gap-2 sm:gap-3">
@@ -103,11 +111,14 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24">
+        <section
+          data-hero-section
+          className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Hero Copy */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6">
-              <div className="flex flex-col gap-3">
+              <div data-hero-item="copy" className="flex flex-col gap-3">
                 <h1 className="font-display text-4xl sm:text-5xl font-bold leading-[1.1] tracking-tight text-foreground text-balance">
                   Keuangan Rapi, Tanpa Rumit.
                 </h1>
@@ -118,7 +129,10 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+              <div
+                data-hero-item="copy"
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto"
+              >
                 <DemoModeButton
                   label="Coba Mode Demo"
                   variant="primary"
@@ -131,7 +145,10 @@ export default function LandingPage() {
                 />
               </div>
 
-              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <div
+                data-hero-item="copy"
+                className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
+              >
                 <ShieldCheck
                   className="w-4 h-4 text-secondary shrink-0"
                   strokeWidth={1.75}
@@ -144,10 +161,16 @@ export default function LandingPage() {
             </div>
 
             {/* Hero Mini Dashboard Preview (Warm Ledger style) */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4">
+            <div data-hero-item="preview" className="lg:col-span-6">
+              <div
+                data-hero-parallax
+                className="rounded-3xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4 will-change-transform"
+              >
                 {/* Saldo Hero Card */}
-                <div className="rounded-2xl bg-primary-container text-on-primary-container p-5 flex flex-col gap-2">
+                <div
+                  data-hero-sub
+                  className="rounded-2xl bg-primary-container text-on-primary-container p-5 flex flex-col gap-2"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium opacity-90">
                       Total Saldo (3 Dompet Aktif)
@@ -161,13 +184,17 @@ export default function LandingPage() {
                       +Rp 5,08jt
                     </span>
                   </div>
-                  <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-white">
+                  <p
+                    data-hero-countup
+                    data-countup="18750000"
+                    className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-white"
+                  >
                     Rp 18.750.000
                   </p>
                 </div>
 
                 {/* Strip 3 Dompet */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div data-hero-sub className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   {PREVIEW_WALLETS.map((wallet, idx) => {
                     const Icon = wallet.icon;
                     return (
@@ -200,7 +227,7 @@ export default function LandingPage() {
                 </div>
 
                 {/* Pemasukan & Pengeluaran */}
-                <div className="grid grid-cols-2 gap-3">
+                <div data-hero-sub className="grid grid-cols-2 gap-3">
                   <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container p-3.5 sm:p-4 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
                       <span>Pemasukan</span>
@@ -231,7 +258,10 @@ export default function LandingPage() {
                 </div>
 
                 {/* Preview Progres Anggaran */}
-                <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container p-4 flex flex-col gap-3">
+                <div
+                  data-hero-sub
+                  className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container p-4 flex flex-col gap-3"
+                >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-semibold text-foreground">
                       Progres Anggaran Bulan Ini
@@ -261,6 +291,7 @@ export default function LandingPage() {
                         </div>
                         <div className="h-2 w-full rounded-full bg-surface-container-high overflow-hidden">
                           <div
+                            data-hero-bar
                             className={`h-full rounded-full ${item.barTone}`}
                             style={{ width: `${Math.min(item.used, 100)}%` }}
                           />
@@ -277,10 +308,11 @@ export default function LandingPage() {
         {/* Features Bento Grid */}
         <section
           aria-labelledby="fitur-utama"
+          data-feature-section
           className="border-t border-outline-variant/80 bg-surface-container-low/60 py-10 sm:py-16 lg:py-20"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
-            <div className="flex flex-col gap-2 max-w-2xl">
+            <div data-feature-heading className="flex flex-col gap-2 max-w-2xl">
               <h2
                 id="fitur-utama"
                 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground"
@@ -294,9 +326,9 @@ export default function LandingPage() {
             </div>
 
             {/* Bento Grid Asimetris: 7/5 & 5/7 di Desktop, list horizontal ringkas di Mobile */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div data-feature-grid className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* 1. Multi-Dompet & Transfer (7) */}
-              <article className="lg:col-span-7 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <article data-feature-card className="card-lift lg:col-span-7 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="flex items-start gap-4 sm:flex-col sm:gap-3">
                   <span className="size-10 shrink-0 rounded-xl bg-tertiary-container text-on-tertiary-container inline-flex items-center justify-center">
                     <CreditCard
@@ -324,7 +356,7 @@ export default function LandingPage() {
                       <Landmark className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.75} aria-hidden="true" />
                       BCA
                     </span>
-                    <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <ArrowRight data-transfer-arrow className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.75} aria-hidden="true" />
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-card dark:bg-surface-container-highest border border-outline-variant px-2.5 py-1">
                       <Smartphone className="w-3.5 h-3.5 text-secondary" strokeWidth={1.75} aria-hidden="true" />
                       GoPay
@@ -343,7 +375,7 @@ export default function LandingPage() {
               </article>
 
               {/* 2. Anggaran Bulanan (5) */}
-              <article className="lg:col-span-5 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <article data-feature-card className="card-lift lg:col-span-5 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="flex items-start gap-4 sm:flex-col sm:gap-3">
                   <span className="size-10 shrink-0 rounded-xl bg-warning-container text-on-warning-container inline-flex items-center justify-center">
                     <PieChart
@@ -381,7 +413,7 @@ export default function LandingPage() {
               </article>
 
               {/* 3. Pengingat Jadwal Rutin (5) */}
-              <article className="lg:col-span-5 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <article data-feature-card className="card-lift lg:col-span-5 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="flex items-start gap-4 sm:flex-col sm:gap-3">
                   <span className="size-10 shrink-0 rounded-xl bg-primary-container text-on-primary-container inline-flex items-center justify-center">
                     <CalendarClock
@@ -419,7 +451,7 @@ export default function LandingPage() {
               </article>
 
               {/* 4. Grafik Arus Kas (7) */}
-              <article className="lg:col-span-7 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <article data-feature-card className="card-lift lg:col-span-7 rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="flex items-start gap-4 sm:flex-col sm:gap-3">
                   <span className="size-10 shrink-0 rounded-xl bg-secondary-container text-on-secondary-container inline-flex items-center justify-center">
                     <BarChart3
@@ -456,6 +488,7 @@ export default function LandingPage() {
                     </div>
                   </div>
                   <div
+                    data-cashflow-chart
                     className="grid grid-cols-6 gap-2 sm:gap-3 items-end h-16"
                     aria-hidden="true"
                   >
@@ -463,10 +496,12 @@ export default function LandingPage() {
                       <div key={bar.month} className="flex flex-col items-center gap-1 h-full justify-end">
                         <div className="flex items-end gap-1 h-11 w-full justify-center">
                           <div
+                            data-cashflow-bar
                             className="w-2.5 sm:w-3 rounded-t bg-income"
                             style={{ height: `${bar.income}%` }}
                           />
                           <div
+                            data-cashflow-bar
                             className="w-2.5 sm:w-3 rounded-t bg-primary-container"
                             style={{ height: `${bar.expense}%` }}
                           />
@@ -485,7 +520,10 @@ export default function LandingPage() {
 
         {/* Bottom CTA Strip */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
-          <div className="rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div
+            data-cta-strip
+            className="rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"
+          >
             <div className="flex flex-col gap-1.5 max-w-xl">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Siap merapikan arus kas Anda?
@@ -519,5 +557,6 @@ export default function LandingPage() {
         </div>
       </footer>
     </div>
+    </LandingMotion>
   );
 }

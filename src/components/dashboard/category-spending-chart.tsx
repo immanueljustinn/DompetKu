@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { PieChart as PieChartIcon, Plus } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ export function CategorySpendingChart({
     () => false
   );
   const { formatAmount, isHidden } = useFormatRupiah();
+  const prefersReducedMotion = useReducedMotion();
   const [hoveredId, setHoveredId] = React.useState<string | null>(null);
 
   const totalExpense = React.useMemo(
@@ -211,7 +213,10 @@ export function CategorySpendingChart({
                     outerRadius={78}
                     paddingAngle={slices.length > 1 ? 2 : 0}
                     stroke="none"
-                    isAnimationActive={false}
+                    isAnimationActive={!prefersReducedMotion}
+                    animationBegin={60}
+                    animationDuration={550}
+                    animationEasing="ease-out"
                     onMouseEnter={(_, index) => {
                       const target = slices[index];
                       if (target) setHoveredId(target.id);

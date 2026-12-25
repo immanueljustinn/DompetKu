@@ -13,6 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
+import { WARM_EASE } from "@/components/motion/motion-primitives";
 import {
   Dialog,
   DialogContent,
@@ -129,6 +131,7 @@ export function OnboardingDialog() {
   const { needsOnboarding, user, completeOnboardingWithSetup } = useFinance();
 
   const [step, setStep] = React.useState<WizardStep>(1);
+  const [stepDirection, setStepDirection] = React.useState<1 | -1>(1);
   const [selectedProfileId, setSelectedProfileId] =
     React.useState<OnboardingProfileId | null>(null);
   const [selectedCategoryKeys, setSelectedCategoryKeys] = React.useState<
@@ -312,6 +315,7 @@ export function OnboardingDialog() {
   };
 
   const handleNext = () => {
+    setStepDirection(1);
     if (step === 1 && step1Validation.valid) {
       setStep(2);
     } else if (step === 2 && step2Validation.valid) {
@@ -321,6 +325,7 @@ export function OnboardingDialog() {
 
   const handleBack = () => {
     if (isSubmitting) return;
+    setStepDirection(-1);
     if (step === 2) setStep(1);
     else if (step === 3) setStep(2);
   };
@@ -425,14 +430,14 @@ export function OnboardingDialog() {
               const isCompleted = step > item.step;
               return (
                 <li key={item.step} className="flex flex-col gap-1.5">
-                  <div
-                    className={cn(
-                      "h-1.5 rounded-full transition-colors",
-                      isCompleted || isActive
-                        ? "bg-primary"
-                        : "bg-outline-variant/60"
-                    )}
-                  />
+                  <div className="h-1.5 rounded-full bg-outline-variant/60 overflow-hidden">
+                    <motion.div
+                      className="h-full rounded-full bg-primary origin-left"
+                      initial={false}
+                      animate={{ scaleX: isCompleted || isActive ? 1 : 0 }}
+                      transition={{ duration: 0.3, ease: WARM_EASE }}
+                    />
+                  </div>
                   <span
                     className={cn(
                       "text-[11px] font-medium truncate",
@@ -461,7 +466,20 @@ export function OnboardingDialog() {
         </div>
 
         {/* Scrollable Step Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6 flex flex-col gap-5">
+        <div
+          data-lenis-prevent
+          className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5 sm:px-8 sm:py-6"
+        >
+          <AnimatePresence mode="wait" initial={false} custom={stepDirection}>
+            <motion.div
+              key={step}
+              custom={stepDirection}
+              initial={{ opacity: 0, x: stepDirection * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: stepDirection * -24 }}
+              transition={{ duration: 0.22, ease: WARM_EASE }}
+              className="flex flex-col gap-5"
+            >
           {/* ==================== STEP 1: PROFIL & KATEGORI ==================== */}
           {step === 1 && (
             <>
@@ -639,11 +657,17 @@ export function OnboardingDialog() {
           {step === 2 && (
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3">
+                <AnimatePresence initial={false}>
                 {walletDrafts.map((draft, index) => {
                   const meta = DEFAULT_WALLET_META_BY_TYPE[draft.type];
                   return (
-                    <div
+                    <motion.div
                       key={draft.tempId}
+                      layout
+                      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                      transition={{ duration: 0.2, ease: WARM_EASE }}
                       className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3"
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -765,9 +789,10 @@ export function OnboardingDialog() {
                           )}
                         </div>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
+                </AnimatePresence>
               </div>
 
               <button
@@ -923,6 +948,8 @@ export function OnboardingDialog() {
               </p>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Sticky Footer Navigation */}

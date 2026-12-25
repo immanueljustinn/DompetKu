@@ -20,7 +20,12 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 
+import {
+  SlidingPill,
+  WARM_EASE,
+} from "@/components/motion/motion-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -444,8 +449,15 @@ export function RecurringView() {
           </section>
 
           {/* Bagian "Perlu Konfirmasi" */}
+          <AnimatePresence initial={false}>
           {dueSchedules.length > 0 && (
-            <section
+            <motion.section
+              key="recurring-due-section"
+              layout
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8, scale: 0.98 }}
+              transition={{ duration: 0.24, ease: WARM_EASE }}
               aria-label="Jadwal perlu konfirmasi"
               className="rounded-2xl border border-warning/40 bg-warning-container/25 dark:bg-warning-container/15 p-4 sm:p-5 flex flex-col gap-4"
             >
@@ -471,6 +483,7 @@ export function RecurringView() {
               </div>
 
               <div className="flex flex-col gap-3">
+                <AnimatePresence mode="popLayout" initial={false}>
                 {dueSchedules.map((schedule) => {
                   const category = categoryMap.get(schedule.category_id);
                   const wallet = walletMap.get(schedule.wallet_id);
@@ -486,8 +499,13 @@ export function RecurringView() {
                     wallet.balance < schedule.amount;
 
                   return (
-                    <article
+                    <motion.article
                       key={schedule.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                      transition={{ duration: 0.22, ease: WARM_EASE }}
                       className="rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -632,12 +650,14 @@ export function RecurringView() {
                           </Button>
                         </div>
                       </div>
-                    </article>
+                    </motion.article>
                   );
                 })}
+                </AnimatePresence>
               </div>
-            </section>
+            </motion.section>
           )}
+          </AnimatePresence>
 
           {/* Daftar Semua Jadwal */}
           <section
@@ -724,22 +744,31 @@ export function RecurringView() {
                   aria-label="Filter status jadwal"
                   className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low p-0.5"
                 >
-                  {STATUS_FILTER_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={statusFilter === opt.value}
-                      onClick={() => setStatusFilter(opt.value)}
-                      className={cn(
-                        "rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
-                        statusFilter === opt.value
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  {STATUS_FILTER_OPTIONS.map((opt) => {
+                    const active = statusFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setStatusFilter(opt.value)}
+                        className={cn(
+                          "relative rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                          active
+                            ? "text-primary-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {active && (
+                          <SlidingPill
+                            layoutId="recurring-status-filter"
+                            className="bg-primary"
+                          />
+                        )}
+                        <span className="relative z-10">{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div
@@ -747,22 +776,31 @@ export function RecurringView() {
                   aria-label="Filter tipe jadwal"
                   className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low p-0.5"
                 >
-                  {TYPE_FILTER_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={typeFilter === opt.value}
-                      onClick={() => setTypeFilter(opt.value)}
-                      className={cn(
-                        "rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
-                        typeFilter === opt.value
-                          ? "bg-primary-container text-on-primary-container"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  {TYPE_FILTER_OPTIONS.map((opt) => {
+                    const active = typeFilter === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setTypeFilter(opt.value)}
+                        className={cn(
+                          "relative rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer",
+                          active
+                            ? "text-on-primary-container"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {active && (
+                          <SlidingPill
+                            layoutId="recurring-type-filter"
+                            className="bg-primary-container"
+                          />
+                        )}
+                        <span className="relative z-10">{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -809,7 +847,7 @@ export function RecurringView() {
                 </Button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="motion-stagger grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredSchedules.map((schedule) => {
                   const category = categoryMap.get(schedule.category_id);
                   const wallet = walletMap.get(schedule.wallet_id);
@@ -823,7 +861,7 @@ export function RecurringView() {
                     <article
                       key={schedule.id}
                       className={cn(
-                        "rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col gap-4 transition-opacity",
+                        "card-lift rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col gap-4 transition-opacity",
                         !schedule.is_active && "opacity-75"
                       )}
                     >

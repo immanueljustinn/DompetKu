@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AnimatedRupiah } from "@/components/motion/animated-rupiah";
+import { SlidingPill } from "@/components/motion/motion-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -666,13 +668,19 @@ export function TransactionsView() {
                       aria-pressed={isActive}
                       onClick={() => handleTypeFilterChange(opt.value)}
                       className={cn(
-                        "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                        "relative rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                         isActive
-                          ? "border-primary/40 bg-primary text-primary-foreground"
+                          ? "border-primary/40 text-primary-foreground"
                           : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
                       )}
                     >
-                      {opt.label}
+                      {isActive && (
+                        <SlidingPill
+                          layoutId="transactions-type-filter-pill"
+                          className="bg-primary"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
                     </button>
                   );
                 })}
@@ -888,10 +896,10 @@ export function TransactionsView() {
           {/* Ringkasan Singkat Hasil Filter Tablet & Desktop (>= sm) */}
           <section
             aria-label="Ringkasan hasil filter"
-            className="hidden sm:grid sm:grid-cols-3 gap-3.5"
+            className="motion-stagger hidden sm:grid sm:grid-cols-3 gap-3.5"
           >
             {/* Total Pemasukan */}
-            <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
+            <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Total Pemasukan
@@ -905,9 +913,13 @@ export function TransactionsView() {
                 </span>
               </div>
               <p className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-income">
-                {summary.totalIncome > 0
-                  ? formatRupiah(summary.totalIncome, { showSign: true })
-                  : "Rp 0"}
+                <AnimatedRupiah
+                  value={summary.totalIncome}
+                  format={(v) =>
+                    v > 0 ? formatRupiah(v, { showSign: true }) : "Rp 0"
+                  }
+                  hidden={isHidden}
+                />
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {periodCaption} &bull; non-transfer
@@ -915,7 +927,7 @@ export function TransactionsView() {
             </div>
 
             {/* Total Pengeluaran */}
-            <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
+            <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Total Pengeluaran
@@ -929,9 +941,11 @@ export function TransactionsView() {
                 </span>
               </div>
               <p className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-danger">
-                {summary.totalExpense > 0
-                  ? formatRupiah(-summary.totalExpense)
-                  : "Rp 0"}
+                <AnimatedRupiah
+                  value={summary.totalExpense}
+                  format={(v) => (v > 0 ? formatRupiah(-v) : "Rp 0")}
+                  hidden={isHidden}
+                />
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {periodCaption} &bull; non-transfer
@@ -939,7 +953,7 @@ export function TransactionsView() {
             </div>
 
             {/* Arus Kas Bersih */}
-            <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
+            <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   Arus Kas Bersih
@@ -977,9 +991,11 @@ export function TransactionsView() {
                       : "text-foreground"
                 )}
               >
-                {formatRupiah(summary.netCashflow, {
-                  showSign: summary.netCashflow > 0,
-                })}
+                <AnimatedRupiah
+                  value={summary.netCashflow}
+                  format={(v) => formatRupiah(v, { showSign: v > 0 })}
+                  hidden={isHidden}
+                />
               </p>
               <p className="text-[11px] text-muted-foreground truncate">
                 {summary.count} transaksi tampil
@@ -1074,7 +1090,7 @@ export function TransactionsView() {
           ) : (
             <section
               aria-label="Daftar transaksi per tanggal"
-              className="flex flex-col gap-5"
+              className="motion-stagger flex flex-col gap-5"
             >
               {dateGroups.map((group) => {
                 const hasCashflowInGroup =

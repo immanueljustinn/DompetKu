@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { OnboardingDialog } from "@/components/auth/onboarding-dialog";
+import { PageTransition } from "@/components/motion/motion-primitives";
 import {
   hasDemoModeCookie,
   useFinance,
@@ -31,6 +32,7 @@ function getUserInitials(
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const {
     mode,
     user,
@@ -120,12 +122,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <DemoModeBanner />
 
           <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-8">
-            {children}
+            <PageTransition key={pathname}>{children}</PageTransition>
           </main>
 
-          <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 lg:pb-6 border-t border-outline-variant/60 flex flex-col sm:flex-row items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <p>DompetKu</p>
-            <p>Dibuat oleh tinzz</p>
+          <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 lg:pb-6 border-t border-outline-variant/60 flex items-center justify-center sm:justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <p className="sm:hidden">DompetKu &bull; Dibuat oleh tinzz</p>
+            <p className="hidden sm:block">DompetKu</p>
+            <p className="hidden sm:block">Dibuat oleh tinzz</p>
           </footer>
         </div>
 

@@ -16,7 +16,13 @@ import {
   Wallet as WalletIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 
+import { AnimatedRupiah } from "@/components/motion/animated-rupiah";
+import {
+  SlidingPill,
+  WARM_EASE,
+} from "@/components/motion/motion-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -295,7 +301,11 @@ export function WalletsView() {
                 Total Saldo Gabungan ({activeWallets.length} Dompet Aktif)
               </p>
               <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
-                {formatRupiah(summary.totalBalance)}
+                <AnimatedRupiah
+                  value={summary.totalBalance}
+                  format={(v) => formatRupiah(v)}
+                  hidden={isHidden}
+                />
               </p>
             </div>
 
@@ -312,7 +322,11 @@ export function WalletsView() {
                     {WALLET_TYPE_LABELS[type]} ({summary.byType[type].count})
                   </span>
                   <span className="font-mono text-sm sm:text-base font-semibold tabular-nums text-white">
-                    {formatRupiah(summary.byType[type].balance)}
+                    <AnimatedRupiah
+                      value={summary.byType[type].balance}
+                      format={(v) => formatRupiah(v)}
+                      hidden={isHidden}
+                    />
                   </span>
                 </div>
               ))}
@@ -339,16 +353,22 @@ export function WalletsView() {
                     aria-pressed={isActive}
                     onClick={() => setFilterType(type)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer",
+                      "relative inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer",
                       isActive
-                        ? "border-primary/40 bg-primary text-primary-foreground"
+                        ? "border-primary/40 text-primary-foreground"
                         : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
                     )}
                   >
-                    <span>{FILTER_LABELS[type]}</span>
+                    {isActive && (
+                      <SlidingPill
+                        layoutId="wallets-type-filter-pill"
+                        className="bg-primary"
+                      />
+                    )}
+                    <span className="relative z-10">{FILTER_LABELS[type]}</span>
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[11px] font-mono tabular-nums leading-none",
+                        "relative z-10 rounded-full px-1.5 py-0.5 text-[11px] font-mono tabular-nums leading-none",
                         isActive
                           ? "bg-white/20 text-primary-foreground"
                           : "bg-surface-container text-muted-foreground"
@@ -415,6 +435,7 @@ export function WalletsView() {
               aria-label="Daftar dompet aktif"
               className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
             >
+              <AnimatePresence mode="popLayout" initial={false}>
               {filteredWallets.map((wallet) => {
                 const stats = walletStatsMap.get(wallet.id) ?? {
                   txCount: 0,
@@ -425,9 +446,14 @@ export function WalletsView() {
                 const willArchive = stats.isReferenced;
 
                 return (
-                  <article
+                  <motion.article
                     key={wallet.id}
-                    className="h-full rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 flex flex-col justify-between gap-4"
+                    layout
+                    initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.24, ease: WARM_EASE }}
+                    className="card-lift h-full rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-5 flex flex-col justify-between gap-4"
                   >
                     <div className="flex flex-col gap-4">
                       {/* Header Kartu */}
@@ -633,9 +659,10 @@ export function WalletsView() {
                         </button>
                       </div>
                     </footer>
-                  </article>
+                  </motion.article>
                 );
               })}
+              </AnimatePresence>
             </section>
           )}
 

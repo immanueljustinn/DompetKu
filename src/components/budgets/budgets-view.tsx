@@ -13,7 +13,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 
+import { AnimatedRupiah } from "@/components/motion/animated-rupiah";
+import {
+  AnimatedProgressBar,
+  WARM_EASE,
+} from "@/components/motion/motion-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,7 +115,7 @@ export function BudgetsView() {
   } = useFinance();
 
   const currentMonthKey = useCurrentMonthKey();
-  const { formatAmount: formatRupiah } = useFormatRupiah();
+  const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
   const [selectedMonth, setSelectedMonth] = React.useState<string | null>(null);
 
   const [formOpen, setFormOpen] = React.useState(false);
@@ -456,7 +462,11 @@ export function BudgetsView() {
                 </div>
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                   <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-foreground tracking-tight">
-                    {formatRupiah(summary.totalSpent)}
+                    <AnimatedRupiah
+                      value={summary.totalSpent}
+                      format={(v) => formatRupiah(v)}
+                      hidden={isHidden}
+                    />
                   </p>
                   <span className="font-mono text-sm text-muted-foreground tabular-nums">
                     / {formatRupiah(summary.totalBudget)}
@@ -477,7 +487,11 @@ export function BudgetsView() {
                       summary.remaining >= 0 ? "text-income" : "text-danger"
                     )}
                   >
-                    {formatRupiah(Math.abs(summary.remaining))}
+                    <AnimatedRupiah
+                      value={Math.abs(summary.remaining)}
+                      format={(v) => formatRupiah(v)}
+                      hidden={isHidden}
+                    />
                   </span>
                 </div>
 
@@ -502,22 +516,12 @@ export function BudgetsView() {
 
             {/* Overall Progress Bar */}
             <div className="flex flex-col gap-1.5">
-              <div
-                role="progressbar"
-                aria-label="Progres total anggaran bulan ini"
-                aria-valuenow={Math.min(100, summary.percentage)}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-3 w-full overflow-hidden rounded-full bg-surface-container-highest"
-              >
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all duration-300",
-                    summaryHealth.barClass
-                  )}
-                  style={{ width: `${Math.min(100, summary.percentage)}%` }}
-                />
-              </div>
+              <AnimatedProgressBar
+                value={summary.percentage}
+                label="Progres total anggaran bulan ini"
+                className="h-3 bg-surface-container-highest"
+                barClassName={summaryHealth.barClass}
+              />
               <p className="hidden sm:block text-xs text-muted-foreground">
                 Realisasi dihitung hanya dari transaksi{" "}
                 <span className="font-medium text-foreground">Pengeluaran</span>{" "}
@@ -531,6 +535,7 @@ export function BudgetsView() {
             aria-label="Daftar anggaran per kategori"
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
           >
+            <AnimatePresence mode="popLayout" initial={false}>
             {budgetProgressItems.map((item) => {
               const health = HEALTH_STYLE[item.status];
               const StatusIcon = health.icon;
@@ -539,10 +544,15 @@ export function BudgetsView() {
               const categoryIcon = item.category?.icon ?? "tag";
 
               return (
-                <article
+                <motion.article
                   key={item.budget.id}
+                  layout
+                  initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.24, ease: WARM_EASE }}
                   className={cn(
-                    "rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col gap-4 transition-colors",
+                    "card-lift rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col gap-4",
                     health.borderHoverClass
                   )}
                 >
@@ -600,22 +610,12 @@ export function BudgetsView() {
                       </span>
                     </div>
 
-                    <div
-                      role="progressbar"
-                      aria-label={`Progres anggaran ${categoryName}`}
-                      aria-valuenow={Math.min(100, item.percentage)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-highest"
-                    >
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all duration-300",
-                          health.barClass
-                        )}
-                        style={{ width: `${Math.min(100, item.percentage)}%` }}
-                      />
-                    </div>
+                    <AnimatedProgressBar
+                      value={item.percentage}
+                      label={`Progres anggaran ${categoryName}`}
+                      className="h-2.5 bg-surface-container-highest"
+                      barClassName={health.barClass}
+                    />
 
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">
@@ -666,9 +666,10 @@ export function BudgetsView() {
                       <span>Hapus</span>
                     </Button>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
+            </AnimatePresence>
           </section>
         </>
       )}

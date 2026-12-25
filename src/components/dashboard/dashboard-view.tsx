@@ -22,7 +22,14 @@ import {
   Wallet as WalletIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AnimatePresence, motion } from "motion/react";
 
+import { AnimatedRupiah } from "@/components/motion/animated-rupiah";
+import {
+  AnimatedProgressBar,
+  SlidingPill,
+  WARM_EASE,
+} from "@/components/motion/motion-primitives";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/categories/category-icon";
@@ -391,7 +398,11 @@ export function DashboardView() {
             className="font-display text-3xl font-bold tracking-tight tabular-nums text-white truncate"
             title={isHidden ? undefined : formatRupiah(summary.totalBalance)}
           >
-            {formatRupiah(summary.totalBalance)}
+            <AnimatedRupiah
+              value={summary.totalBalance}
+              format={(v) => formatRupiah(v)}
+              hidden={isHidden}
+            />
           </p>
           <div className="pt-1.5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 text-white px-3 py-1 text-xs font-medium">
@@ -407,8 +418,8 @@ export function DashboardView() {
           </div>
         </article>
 
-        <div className="grid grid-cols-2 gap-3 items-stretch">
-          <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
+        <div className="motion-stagger grid grid-cols-2 gap-3 items-stretch">
+          <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-medium text-muted-foreground">
                 Pemasukan
@@ -424,9 +435,13 @@ export function DashboardView() {
                 className="font-mono text-sm font-semibold tabular-nums text-income truncate"
                 title={isHidden ? undefined : formatRupiah(summary.monthlyIncome, { showSign: true })}
               >
-                {summary.monthlyIncome > 0
-                  ? formatRupiah(summary.monthlyIncome, { showSign: true })
-                  : formatRupiah(0)}
+                <AnimatedRupiah
+                  value={summary.monthlyIncome}
+                  format={(v) =>
+                    v > 0 ? formatRupiah(v, { showSign: true }) : formatRupiah(0)
+                  }
+                  hidden={isHidden}
+                />
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {incomeCount} transaksi
@@ -434,7 +449,7 @@ export function DashboardView() {
             </div>
           </article>
 
-          <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
+          <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-medium text-muted-foreground">
                 Pengeluaran
@@ -456,9 +471,11 @@ export function DashboardView() {
                       : formatRupiah(0)
                 }
               >
-                {summary.monthlyExpense > 0
-                  ? `-${formatRupiah(summary.monthlyExpense)}`
-                  : formatRupiah(0)}
+                <AnimatedRupiah
+                  value={summary.monthlyExpense}
+                  format={(v) => (v > 0 ? `-${formatRupiah(v)}` : formatRupiah(0))}
+                  hidden={isHidden}
+                />
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 {expenseCount} transaksi
@@ -471,10 +488,10 @@ export function DashboardView() {
       {/* Tablet & Desktop KPI Layout (>= sm): 4 KPI Cards Sejajar */}
       <section
         aria-label="Ringkasan metrik keuangan"
-        className="hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch"
+        className="motion-stagger hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch"
       >
         {/* KPI 1: Total Saldo */}
-        <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
+        <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
               Total Saldo
@@ -488,7 +505,11 @@ export function DashboardView() {
               className="font-mono text-lg 2xl:text-xl font-semibold tabular-nums text-foreground truncate"
               title={isHidden ? undefined : formatRupiah(summary.totalBalance)}
             >
-              {formatRupiah(summary.totalBalance)}
+              <AnimatedRupiah
+                value={summary.totalBalance}
+                format={(v) => formatRupiah(v)}
+                hidden={isHidden}
+              />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {activeWalletCount} dompet aktif
@@ -497,7 +518,7 @@ export function DashboardView() {
         </article>
 
         {/* KPI 2: Pemasukan */}
-        <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
+        <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
               Pemasukan Bulan Ini
@@ -511,9 +532,13 @@ export function DashboardView() {
               className="font-mono text-lg 2xl:text-xl font-semibold tabular-nums text-income truncate"
               title={isHidden ? undefined : formatRupiah(summary.monthlyIncome, { showSign: true })}
             >
-              {summary.monthlyIncome > 0
-                ? formatRupiah(summary.monthlyIncome, { showSign: true })
-                : formatRupiah(0)}
+              <AnimatedRupiah
+                value={summary.monthlyIncome}
+                format={(v) =>
+                  v > 0 ? formatRupiah(v, { showSign: true }) : formatRupiah(0)
+                }
+                hidden={isHidden}
+              />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {incomeCount} transaksi masuk
@@ -522,7 +547,7 @@ export function DashboardView() {
         </article>
 
         {/* KPI 3: Pengeluaran */}
-        <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
+        <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
               Pengeluaran Bulan Ini
@@ -542,9 +567,11 @@ export function DashboardView() {
                     : formatRupiah(0)
               }
             >
-              {summary.monthlyExpense > 0
-                ? `-${formatRupiah(summary.monthlyExpense)}`
-                : formatRupiah(0)}
+              <AnimatedRupiah
+                value={summary.monthlyExpense}
+                format={(v) => (v > 0 ? `-${formatRupiah(v)}` : formatRupiah(0))}
+                hidden={isHidden}
+              />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
               {expenseCount} transaksi keluar
@@ -553,7 +580,7 @@ export function DashboardView() {
         </article>
 
         {/* KPI 4: Arus Kas Bersih */}
-        <article className="h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
+        <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
               Arus Kas Bersih
@@ -585,7 +612,11 @@ export function DashboardView() {
               )}
               title={isHidden ? undefined : formatRupiah(summary.netCashflow, { showSign: true })}
             >
-              {formatRupiah(summary.netCashflow, { showSign: true })}
+              <AnimatedRupiah
+                value={summary.netCashflow}
+                format={(v) => formatRupiah(v, { showSign: true })}
+                hidden={isHidden}
+              />
             </p>
             <p className="text-xs text-muted-foreground mt-1 truncate">
               {netCashflowMeta.subtitle}
@@ -595,8 +626,15 @@ export function DashboardView() {
       </section>
 
       {/* Banner/Widget Pengingat Jadwal Rutin Jatuh Tempo */}
+      <AnimatePresence initial={false}>
       {dueSchedules.length > 0 && todayISO && (
-        <section
+        <motion.section
+          key="dashboard-due-reminders"
+          layout
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8, scale: 0.98 }}
+          transition={{ duration: 0.25, ease: WARM_EASE }}
           aria-label="Pengingat transaksi berulang yang jatuh tempo"
           className="rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container-low p-4 sm:p-5 flex flex-col gap-4"
         >
@@ -624,6 +662,7 @@ export function DashboardView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <AnimatePresence mode="popLayout" initial={false}>
             {visibleDueSchedules.map((schedule, idx) => {
               const wallet = walletMap.get(schedule.wallet_id);
               const dueMeta = getDueDateMeta(schedule.next_due_date, todayISO);
@@ -631,8 +670,13 @@ export function DashboardView() {
               const isIncome = schedule.type === "income";
 
               return (
-                <article
+                <motion.article
                   key={schedule.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                  transition={{ duration: 0.22, ease: WARM_EASE }}
                   className={cn(
                     "rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
                     idx >= 2 && "hidden md:flex"
@@ -698,9 +742,10 @@ export function DashboardView() {
                       <span>Lewati</span>
                     </Button>
                   </div>
-                </article>
+                </motion.article>
               );
             })}
+            </AnimatePresence>
           </div>
 
           {dueSchedules.length > 2 && (
@@ -724,8 +769,9 @@ export function DashboardView() {
               di halaman Jadwal Rutin.
             </p>
           )}
-        </section>
+        </motion.section>
       )}
+      </AnimatePresence>
 
       {/* Charts Section: Tab Switcher di Mobile/Tablet (< lg), Grid 7/5 di Desktop (>= lg) */}
       <section aria-label="Visualisasi arus kas dan kategori" className="flex flex-col gap-3">
@@ -735,50 +781,63 @@ export function DashboardView() {
           aria-label="Pilih grafik dashboard"
           className="inline-flex lg:hidden self-start rounded-full border border-outline-variant bg-surface-container-low p-1 gap-1"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileChartTab === "trend"}
-            onClick={() => setMobileChartTab("trend")}
-            className={cn(
-              "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-              mobileChartTab === "trend"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Tren 6 Bulan
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileChartTab === "category"}
-            onClick={() => setMobileChartTab("category")}
-            className={cn(
-              "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
-              mobileChartTab === "category"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Per Kategori
-          </button>
+          {(
+            [
+              { id: "trend", label: "Tren 6 Bulan" },
+              { id: "category", label: "Per Kategori" },
+            ] as const
+          ).map((tab) => {
+            const active = mobileChartTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobileChartTab(tab.id)}
+                className={cn(
+                  "relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                  active
+                    ? "text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {active && (
+                  <SlidingPill
+                    layoutId="dashboard-mobile-chart-tab"
+                    className="bg-primary"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Mobile/Tablet Active Chart */}
         <div className="lg:hidden">
-          {mobileChartTab === "trend" ? (
-            <CashflowTrendChart
-              data={cashflowTrend}
-              selectedMonth={selectedMonth}
-            />
-          ) : (
-            <CategorySpendingChart
-              items={categorySpending}
-              selectedMonth={selectedMonth}
-              onAddExpense={() => openTransactionModal({ defaultType: "expense" })}
-            />
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={mobileChartTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: WARM_EASE }}
+            >
+              {mobileChartTab === "trend" ? (
+                <CashflowTrendChart
+                  data={cashflowTrend}
+                  selectedMonth={selectedMonth}
+                />
+              ) : (
+                <CategorySpendingChart
+                  items={categorySpending}
+                  selectedMonth={selectedMonth}
+                  onAddExpense={() => openTransactionModal({ defaultType: "expense" })}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Desktop Side-by-Side Grid (7 / 5) */}
@@ -869,15 +928,12 @@ export function DashboardView() {
                       </span>
                     </div>
 
-                    <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-[width] duration-300",
-                          style.barClass
-                        )}
-                        style={{ width: `${clampedWidth}%` }}
-                      />
-                    </div>
+                    <AnimatedProgressBar
+                      value={clampedWidth}
+                      label={`Progres anggaran ${item.category?.name ?? "Kategori"}`}
+                      className="h-2 bg-surface-container"
+                      barClassName={style.barClass}
+                    />
 
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="font-mono tabular-nums truncate">

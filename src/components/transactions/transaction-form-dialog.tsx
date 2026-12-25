@@ -14,7 +14,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "motion/react";
 
+import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -426,14 +428,39 @@ function TransactionFormBody({
                 aria-selected={isActive}
                 onClick={() => handleTypeSelect(tab.value)}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer",
+                  "relative flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer",
                   isActive
-                    ? tab.activeClass
+                    ? "border-transparent"
                     : "border-outline-variant bg-surface-container-low text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
                 )}
               >
-                <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
-                <span>{tab.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="tx-form-type-pill"
+                    aria-hidden="true"
+                    transition={SNAPPY_SPRING}
+                    className={cn("absolute inset-0 rounded-full border", tab.activeClass)}
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    "relative z-10 size-3.5 shrink-0",
+                    isActive && tab.value === "expense" && "text-on-danger-container",
+                    isActive && tab.value === "income" && "text-on-income-container",
+                    isActive && tab.value === "transfer" && "text-on-tertiary-container"
+                  )}
+                  strokeWidth={1.75}
+                />
+                <span
+                  className={cn(
+                    "relative z-10",
+                    isActive && tab.value === "expense" && "text-on-danger-container",
+                    isActive && tab.value === "income" && "text-on-income-container",
+                    isActive && tab.value === "transfer" && "text-on-tertiary-container"
+                  )}
+                >
+                  {tab.label}
+                </span>
               </button>
             );
           })}
