@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { BalanceVisibilityToggle } from "@/components/shared/balance-visibility-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -34,7 +35,8 @@ export function MobileHeader({ userInitials }: MobileHeaderProps) {
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <BalanceVisibilityToggle size="sm" />
           <ThemeToggle size="sm" />
           <Link
             href="/settings"

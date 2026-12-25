@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut, Plus, Sparkles } from "lucide-react";
+import { BalanceVisibilityToggle } from "@/components/shared/balance-visibility-toggle";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -173,6 +174,7 @@ export function DesktopSidebar({
         </div>
 
         <div className="flex items-center justify-between gap-2 px-0.5">
+          <BalanceVisibilityToggle size="sm" className="shrink-0" />
           <ThemeToggle size="sm" className="shrink-0" />
           <button
             type="button"

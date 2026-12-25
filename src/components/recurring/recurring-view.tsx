@@ -13,25 +13,36 @@ import {
   Pencil,
   Plus,
   Repeat,
+  RotateCcw,
   SkipForward,
+  SlidersHorizontal,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
 import { RecurringFormDialog } from "@/components/recurring/recurring-form-dialog";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useTodayISO } from "@/components/shared/use-current-month";
 import { RECURRING_FREQUENCY_LABELS } from "@/lib/constants";
 import {
   advanceRecurringDate,
   formatDateShort,
-  formatRupiah,
+  formatRupiah as formatRupiahRaw,
   getDueDateMeta,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -89,9 +100,23 @@ export function RecurringView() {
   } = useFinance();
 
   const todayISO = useTodayISO();
+  const { formatAmount: formatRupiah } = useFormatRupiah();
 
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = React.useState<TypeFilter>("all");
+  const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
+
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) + (typeFilter !== "all" ? 1 : 0);
+  const activeStatusLabel =
+    STATUS_FILTER_OPTIONS.find((opt) => opt.value === statusFilter)?.label ?? "";
+  const activeTypeLabel =
+    TYPE_FILTER_OPTIONS.find((opt) => opt.value === typeFilter)?.label ?? "";
+
+  const handleResetFilters = () => {
+    setStatusFilter("all");
+    setTypeFilter("all");
+  };
 
   const [formOpen, setFormOpen] = React.useState(false);
   const [editingSchedule, setEditingSchedule] =
@@ -304,10 +329,51 @@ export function RecurringView() {
         <RecurringSkeleton />
       ) : (
         <>
-          {/* Ringkasan 3 KPI Ringkas */}
+          {/* Ringkasan KPI Strip Kompak Mobile (< sm) */}
+          <section
+            aria-label="Ringkasan jadwal rutin mobile"
+            className="sm:hidden rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low px-3 py-3 grid grid-cols-3 divide-x divide-outline-variant/70"
+          >
+            <div className="pr-2 flex flex-col items-center text-center gap-0.5 min-w-0">
+              <span className="text-[11px] font-medium text-muted-foreground truncate">
+                Jatuh Tempo
+              </span>
+              <span
+                className={cn(
+                  "font-display text-xl font-bold tabular-nums",
+                  stats.dueCount > 0 ? "text-warning" : "text-foreground"
+                )}
+              >
+                {stats.dueCount}
+              </span>
+            </div>
+            <div className="px-2 flex flex-col items-center text-center gap-0.5 min-w-0">
+              <span className="text-[11px] font-medium text-muted-foreground truncate">
+                Aktif
+              </span>
+              <span className="font-display text-xl font-bold text-foreground tabular-nums">
+                {stats.activeCount}
+                <span className="text-xs font-medium text-muted-foreground">
+                  /{stats.totalCount}
+                </span>
+              </span>
+            </div>
+            <div className="pl-2 flex flex-col items-center text-center gap-0.5 min-w-0">
+              <span className="text-[11px] font-medium text-muted-foreground truncate">
+                Rincian
+              </span>
+              <span className="font-mono text-xs font-semibold tabular-nums mt-1">
+                <span className="text-income">+{stats.activeIncome}</span>
+                <span className="text-muted-foreground"> / </span>
+                <span className="text-danger">-{stats.activeExpense}</span>
+              </span>
+            </div>
+          </section>
+
+          {/* Ringkasan 3 KPI Tablet & Desktop (>= sm) */}
           <section
             aria-label="Ringkasan jadwal rutin"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+            className="hidden sm:grid sm:grid-cols-3 gap-3.5"
           >
             <div
               className={cn(
@@ -519,14 +585,14 @@ export function RecurringView() {
                           {formatRupiah(schedule.amount)}
                         </p>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             disabled={Boolean(actionBusy)}
                             onClick={() => setConfirmSkipItem(schedule)}
-                            className="rounded-full border-outline-variant h-9 px-3.5 text-xs font-semibold cursor-pointer"
+                            className="flex-1 sm:flex-initial rounded-full border-outline-variant h-10 sm:h-9 px-3.5 text-xs font-semibold cursor-pointer"
                           >
                             {isSkipping ? (
                               <Loader2
@@ -548,7 +614,7 @@ export function RecurringView() {
                             size="sm"
                             disabled={Boolean(actionBusy)}
                             onClick={() => void handleConfirmDue(schedule)}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-xs font-semibold cursor-pointer"
+                            className="flex-1 sm:flex-initial rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 sm:h-9 px-4 text-xs font-semibold cursor-pointer"
                           >
                             {isConfirming ? (
                               <Loader2
@@ -576,14 +642,83 @@ export function RecurringView() {
           {/* Daftar Semua Jadwal */}
           <section
             aria-label="Semua jadwal rutin"
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3.5 sm:gap-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-semibold text-foreground">
-                Semua Jadwal ({filteredSchedules.length})
-              </h2>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center justify-between sm:gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-semibold text-foreground">
+                  Semua Jadwal ({filteredSchedules.length})
+                </h2>
 
-              <div className="flex flex-wrap items-center gap-2">
+                {/* Tombol Filter Bottom Sheet (Mobile < sm) */}
+                <button
+                  type="button"
+                  onClick={() => setFilterSheetOpen(true)}
+                  aria-expanded={filterSheetOpen}
+                  aria-controls="mobile-recurring-filter-sheet"
+                  className={cn(
+                    "sm:hidden inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    activeFilterCount > 0
+                      ? "border-primary/40 bg-primary/10 text-primary dark:bg-primary/20"
+                      : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low text-foreground hover:bg-surface-container-high"
+                  )}
+                >
+                  <SlidersHorizontal
+                    className="size-3.5 shrink-0"
+                    strokeWidth={1.85}
+                    aria-hidden="true"
+                  />
+                  <span>Filter</span>
+                  {activeFilterCount > 0 && (
+                    <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary text-primary-foreground px-1 font-mono text-[11px] font-semibold tabular-nums leading-none">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {/* Chip Filter Aktif Mobile (< sm) */}
+              {activeFilterCount > 0 && (
+                <div className="flex sm:hidden flex-wrap items-center gap-1.5">
+                  {statusFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setStatusFilter("all")}
+                      aria-label={`Hapus filter status ${activeStatusLabel}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
+                    >
+                      <span>Status: {activeStatusLabel}</span>
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {typeFilter !== "all" && (
+                    <button
+                      type="button"
+                      onClick={() => setTypeFilter("all")}
+                      aria-label={`Hapus filter tipe ${activeTypeLabel}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
+                    >
+                      <span>{activeTypeLabel}</span>
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {activeFilterCount > 1 && (
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <RotateCcw className="size-3" aria-hidden="true" />
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Filter Pill Inline (Tablet & Desktop >= sm) */}
+              <div className="hidden sm:flex flex-wrap items-center gap-2">
                 <div
                   role="group"
                   aria-label="Filter status jadwal"
@@ -798,7 +933,7 @@ export function RecurringView() {
                             variant="outline"
                             size="sm"
                             onClick={() => handleOpenEdit(schedule)}
-                            className="rounded-full border-outline-variant h-8 px-3 text-xs cursor-pointer"
+                            className="rounded-full border-outline-variant h-9 sm:h-8 px-3 text-xs cursor-pointer"
                           >
                             <Pencil
                               className="size-3.5"
@@ -813,7 +948,7 @@ export function RecurringView() {
                             size="sm"
                             onClick={() => setConfirmDeleteItem(schedule)}
                             aria-label={`Hapus jadwal ${schedule.title}`}
-                            className="rounded-full h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
+                            className="rounded-full h-9 sm:h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
                           >
                             <Trash2
                               className="size-3.5"
@@ -832,6 +967,118 @@ export function RecurringView() {
           </section>
         </>
       )}
+
+      {/* Bottom Sheet Filter Jadwal Mobile (< sm) */}
+      <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
+        <SheetContent
+          id="mobile-recurring-filter-sheet"
+          side="bottom"
+          showCloseButton={true}
+          className="rounded-t-2xl border-t border-outline-variant bg-card dark:bg-surface-container-high px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto gap-4"
+        >
+          <div className="mx-auto h-1 w-10 rounded-full bg-outline-variant/80" />
+          <SheetHeader className="p-0 text-left pr-8">
+            <SheetTitle className="font-display text-base font-semibold text-foreground">
+              Filter Jadwal Rutin
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              Saring daftar jadwal berdasarkan status aktif atau tipe transaksi.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="flex flex-col gap-4">
+            {/* Status Jadwal */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Status Jadwal
+              </span>
+              <div
+                role="group"
+                aria-label="Filter status jadwal mobile"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {STATUS_FILTER_OPTIONS.map((opt) => {
+                  const isActive = statusFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setStatusFilter(opt.value)}
+                      className={cn(
+                        "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                        isActive
+                          ? "border-primary/40 bg-primary text-primary-foreground"
+                          : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tipe Jadwal */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Tipe Transaksi
+              </span>
+              <div
+                role="group"
+                aria-label="Filter tipe jadwal mobile"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {TYPE_FILTER_OPTIONS.map((opt) => {
+                  const isActive = typeFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setTypeFilter(opt.value)}
+                      className={cn(
+                        "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                        isActive
+                          ? "border-primary/40 bg-primary text-primary-foreground"
+                          : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Footer Aksi Filter */}
+            <div className="flex items-center gap-2.5 pt-2 border-t border-outline-variant/80">
+              {activeFilterCount > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetFilters}
+                  className="h-10 rounded-full border-outline-variant px-4 text-xs font-semibold cursor-pointer"
+                >
+                  <RotateCcw
+                    className="size-3.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>Reset</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="flex-1 h-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold cursor-pointer"
+              >
+                Tampilkan {filteredSchedules.length} Jadwal
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Dialog Tambah / Edit Jadwal Rutin */}
       <RecurringFormDialog
@@ -856,7 +1103,7 @@ export function RecurringView() {
               <span className="font-semibold text-foreground">
                 {confirmSkipItem.title}
               </span>{" "}
-              ({formatRupiah(confirmSkipItem.amount)}) akan dimajukan dari{" "}
+              ({formatRupiahRaw(confirmSkipItem.amount)}) akan dimajukan dari{" "}
               <span className="font-mono font-semibold text-foreground">
                 {formatDateShort(confirmSkipItem.next_due_date)}
               </span>{" "}
@@ -898,7 +1145,7 @@ export function RecurringView() {
               <span className="font-semibold text-foreground">
                 {confirmDeleteItem.title}
               </span>{" "}
-              ({formatRupiah(confirmDeleteItem.amount)} •{" "}
+              ({formatRupiahRaw(confirmDeleteItem.amount)} •{" "}
               {RECURRING_FREQUENCY_LABELS[confirmDeleteItem.frequency]}) akan
               dihapus. Transaksi yang sebelumnya sudah tercatat tetap aman.
             </>

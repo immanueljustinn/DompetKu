@@ -48,7 +48,7 @@ export function LoginView({
           {/* Mobile Back Link */}
           <Link
             href="/"
-            className="inline-flex lg:hidden items-center gap-1.5 text-muted-foreground hover:text-foreground py-1 text-sm font-semibold transition-colors"
+            className="inline-flex lg:hidden items-center gap-1.5 text-muted-foreground hover:text-foreground min-h-10 px-2 -ml-2 text-sm font-semibold transition-colors rounded-lg"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             <span>Beranda</span>
@@ -236,7 +236,7 @@ export function LoginView({
       <footer className="border-t border-outline-variant/80 py-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between gap-2 text-center">
           <p className="text-xs font-medium text-muted-foreground">
-            DompetKu &bull; Pelacak Keuangan Pribadi (IDR)
+            DompetKu &bull; Pelacak Keuangan Pribadi (IDR) &bull; Dibuat oleh tinzz
           </p>
           <p className="hidden lg:block text-xs font-medium text-muted-foreground">
             Tersinkronisasi aman dengan Supabase Auth

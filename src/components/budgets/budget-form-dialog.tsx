@@ -96,7 +96,7 @@ export function BudgetFormDialog({
 }: BudgetFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
         {open && (
           <BudgetFormBody
             key={`${budget?.id ?? "new"}-${monthKey}-${defaultCategoryId ?? ""}`}
@@ -456,7 +456,7 @@ function BudgetFormBody({
           <Button
             type="button"
             variant="outline"
-            className="rounded-full"
+            className="h-10 sm:h-9 rounded-full"
             onClick={onClose}
             disabled={isSubmitting}
           >
@@ -464,7 +464,7 @@ function BudgetFormBody({
           </Button>
           <Button
             type="submit"
-            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-10 sm:h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={isSubmitting || hasNoAvailableCategories}
           >
             {isSubmitting && (

@@ -23,13 +23,14 @@ import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
   computeBudgetProgress,
   getBudgetHealthStatus,
 } from "@/lib/data/repository";
 import {
   formatMonthLabel,
-  formatRupiah,
+  formatRupiah as formatRupiahRaw,
   getPreviousMonthKey,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -108,6 +109,7 @@ export function BudgetsView() {
   } = useFinance();
 
   const currentMonthKey = useCurrentMonthKey();
+  const { formatAmount: formatRupiah } = useFormatRupiah();
   const [selectedMonth, setSelectedMonth] = React.useState<string | null>(null);
 
   const [formOpen, setFormOpen] = React.useState(false);
@@ -355,7 +357,7 @@ export function BudgetsView() {
             currentMonthKey={currentMonthKey}
             allowAll={false}
           />
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1 rounded-full bg-income-container/70 text-on-income-container px-2.5 py-1">
               <CheckCircle2 className="size-3" strokeWidth={2} aria-hidden="true" />
               Aman &lt;80%
@@ -428,9 +430,9 @@ export function BudgetsView() {
           {/* Ringkasan Total Anggaran */}
           <section
             aria-label="Ringkasan total anggaran"
-            className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-5"
+            className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-5"
           >
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs sm:text-sm font-medium text-muted-foreground">
@@ -481,7 +483,7 @@ export function BudgetsView() {
 
                 <div className="h-9 w-px bg-outline-variant hidden sm:block" />
 
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-semibold tabular-nums">
                   <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-foreground">
                     <span className="size-2 rounded-full bg-income" />
                     {summary.safeCount} Aman
@@ -516,7 +518,7 @@ export function BudgetsView() {
                   style={{ width: `${Math.min(100, summary.percentage)}%` }}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="hidden sm:block text-xs text-muted-foreground">
                 Realisasi dihitung hanya dari transaksi{" "}
                 <span className="font-medium text-foreground">Pengeluaran</span>{" "}
                 di bulan {monthLabel} (transfer antar dompet dikecualikan).
@@ -639,7 +641,7 @@ export function BudgetsView() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleOpenEdit(item.budget)}
-                      className="rounded-full border-outline-variant h-8 px-3 text-xs cursor-pointer"
+                      className="rounded-full border-outline-variant h-9 sm:h-8 px-3 text-xs cursor-pointer"
                     >
                       <Pencil
                         className="size-3.5"
@@ -654,7 +656,7 @@ export function BudgetsView() {
                       size="sm"
                       onClick={() => setConfirmItem(item)}
                       aria-label={`Hapus anggaran ${categoryName}`}
-                      className="rounded-full h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
+                      className="rounded-full h-9 sm:h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
                     >
                       <Trash2
                         className="size-3.5"
@@ -718,7 +720,7 @@ export function BudgetsView() {
                   variant="outline"
                   size="sm"
                   onClick={() => handleOpenCreate(entry.category.id)}
-                  className="shrink-0 rounded-full border-outline-variant h-8 px-3 text-xs cursor-pointer"
+                  className="shrink-0 rounded-full border-outline-variant h-9 sm:h-8 px-3 text-xs cursor-pointer"
                 >
                   Atur
                 </Button>
@@ -755,7 +757,7 @@ export function BudgetsView() {
               <span className="font-semibold text-foreground">
                 {monthLabel}
               </span>{" "}
-              ({formatRupiah(confirmItem.budget.amount)}) akan dihapus. Riwayat
+              ({formatRupiahRaw(confirmItem.budget.amount)}) akan dihapus. Riwayat
               transaksi tidak ikut terhapus.
             </>
           ) : (

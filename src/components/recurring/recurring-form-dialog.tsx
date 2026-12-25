@@ -34,9 +34,9 @@ import { Switch } from "@/components/ui/switch";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
 import { RECURRING_FREQUENCY_OPTIONS } from "@/lib/constants";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
   formatDateISO,
-  formatRupiah,
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
@@ -92,7 +92,7 @@ export function RecurringFormDialog({
 }: RecurringFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
         {open && (
           <RecurringFormBody
             key={schedule?.id ?? "new"}
@@ -121,6 +121,7 @@ function RecurringFormBody({
     createRecurringSchedule,
     updateRecurringSchedule,
   } = useFinance();
+  const { formatAmount } = useFormatRupiah();
 
   const isEditing = Boolean(schedule);
   const todayISO = React.useMemo(() => formatDateISO(new Date()), []);
@@ -452,7 +453,7 @@ function RecurringFormBody({
                         </span>
                       </span>
                       <span className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                        {formatRupiah(w.balance, { compact: true })}
+                        {formatAmount(w.balance, { compact: true })}
                       </span>
                     </span>
                   </SelectItem>
@@ -643,7 +644,7 @@ function RecurringFormBody({
           <Button
             type="button"
             variant="outline"
-            className="rounded-full"
+            className="h-10 sm:h-9 rounded-full"
             onClick={onClose}
             disabled={isSubmitting}
           >
@@ -651,7 +652,7 @@ function RecurringFormBody({
           </Button>
           <Button
             type="submit"
-            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-10 sm:h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={isSubmitDisabled}
           >
             {isSubmitting && (

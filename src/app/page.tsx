@@ -103,7 +103,7 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Hero Copy */}
             <div className="lg:col-span-6 flex flex-col items-start gap-6">
@@ -210,7 +210,7 @@ export default function LandingPage() {
                         aria-hidden="true"
                       />
                     </div>
-                    <p className="font-mono text-sm sm:text-base font-semibold tabular-nums text-income">
+                    <p className="font-mono text-xs sm:text-base font-semibold tabular-nums text-income truncate">
                       +Rp 12.500.000
                     </p>
                   </div>
@@ -224,7 +224,7 @@ export default function LandingPage() {
                         aria-hidden="true"
                       />
                     </div>
-                    <p className="font-mono text-sm sm:text-base font-semibold tabular-nums text-danger">
+                    <p className="font-mono text-xs sm:text-base font-semibold tabular-nums text-danger truncate">
                       -Rp 7.420.000
                     </p>
                   </div>
@@ -277,7 +277,7 @@ export default function LandingPage() {
         {/* Features Bento Grid */}
         <section
           aria-labelledby="fitur-utama"
-          className="border-t border-outline-variant/80 bg-surface-container-low/60 py-16 lg:py-20"
+          className="border-t border-outline-variant/80 bg-surface-container-low/60 py-10 sm:py-16 lg:py-20"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-10">
             <div className="flex flex-col gap-2 max-w-2xl">
@@ -484,14 +484,14 @@ export default function LandingPage() {
         </section>
 
         {/* Bottom CTA Strip */}
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
-          <div className="rounded-3xl border border-outline-variant bg-surface-container-low p-8 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-20">
+          <div className="rounded-3xl border border-outline-variant bg-surface-container-low p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="flex flex-col gap-1.5 max-w-xl">
               <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                 Siap merapikan arus kas Anda?
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground text-pretty">
-                3 dompet, riwayat 3 bulan, siap uji tanpa login — atau masuk
+                3 dompet, riwayat 6 bulan, siap uji tanpa login — atau masuk
                 dengan Google untuk menyimpan catatan pribadi secara aman.
               </p>
             </div>
@@ -514,7 +514,7 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-outline-variant/80 py-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-          <p>DompetKu</p>
+          <p>DompetKu &bull; Dibuat oleh tinzz</p>
           <p>Dibangun dengan Next.js, Tailwind CSS, dan Supabase</p>
         </div>
       </footer>

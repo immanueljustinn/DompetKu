@@ -127,7 +127,22 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 9: Polish, Verifikasi & Kesiapan Deploy Vercel
-- [ ] **9.1** Audit responsivitas (mobile 375px & desktop 1440px), Light/Dark mode, *loading skeleton*, dan *empty states*.
+- [x] **9.1** Audit responsivitas (mobile 375px & desktop 1440px), Light/Dark mode, *loading skeleton*, dan *empty states*.
+  - [x] **9.1a — Prioritas 1 (Dampak Terbesar):**
+    - `/transactions`: sembunyikan deskripsi & CTA `+ Catat Transaksi` header duplikatif di mobile, ringkas filter bar ke 1 baris (`MonthSelector` + tombol `Filter` ber-badge + input cari) dengan filter Tipe/Dompet/Kategori di bottom `Sheet` (`flex-wrap`), padatkan 3 kartu ringkasan menjadi 1 strip kompak (`Masuk` | `Keluar` + baris tipis `Arus Kas Bersih`), serta pindahkan aksi `Edit`/`Hapus` baris mobile ke `TransactionDetailDialog`.
+    - `DemoModeBanner`: ringkas menjadi 1 baris tipis di mobile (`Mode Demo` + tombol `Masuk Google`).
+  - [x] **9.1b — Prioritas 2 (Hierarki & Scroll):**
+    - `/dashboard`: naikkan **Transaksi Terbaru** ke atas Ringkasan Anggaran di mobile (`order-1 lg:order-2`), batasi banner jadwal jatuh tempo mobile ke 1–2 item teratas + tautan *"Lihat semua"*, serta dukung tap-highlight & nominal ringkas di legenda chart kategori.
+    - `/recurring`: padatkan 3 KPI menjadi 1 strip `grid-cols-3` di mobile (atau tampilkan **Perlu Konfirmasi** paling atas saat ada jadwal jatuh tempo), dan ratakan tombol `Lewati` + `Konfirmasi & Catat` (`flex-1`, `h-10`).
+    - `/budgets`: sembunyikan 3 pill legenda statis di mobile (`hidden sm:flex`), padatkan ringkasan total mobile, dan perbesar tombol `Edit`/`Hapus` kartu ke minimal `h-9` / `h-10` di mobile.
+  - [x] **9.1c — Prioritas 3 (Poles Konsistensi & Global Sensor Saldo):**
+    - Global sensor saldo (Privacy Mode): tambah `useBalanceVisibility` + `useFormatRupiah` (`localStorage`, sinkron antar tab) dan tombol ikon mata `BalanceVisibilityToggle` di `MobileHeader` & `DesktopSidebar` untuk menyensor seluruh nominal (`Rp ••••••` / `••••`) di semua halaman, chart, tooltip, `title`, `sr-only`, modal detail, serta preview saldo dompet pada form.
+    - Global button & modal footer: hapus `bg-clip-padding` pada `Button` (`src/components/ui/button.tsx`) agar tinggi visual tombol solid (`Simpan` / `Hapus` / `Ya, Lewati`) sejajar penuh dengan tombol `outline` (`Batal`), dan naikkan tinggi tombol footer modal di mobile ke `h-10 sm:h-9`.
+    - Global dialog & safe area: pertegas scrim `DialogOverlay` (`bg-black/40 dark:bg-black/60`), tambahkan `max-h-[90dvh] overflow-y-auto` pada `TransactionDetailDialog` & form dialog, serta `env(safe-area-inset-bottom)` di `SheetContent` drawer `Lainnya`.
+    - `/wallets`: rapikan 2 tombol header sejajar 2 kolom di mobile dengan label singkat, dan naikkan tombol ikon aksi kartu ke `size-10`.
+    - `/categories`: jadikan ringkasan total 1 baris horizontal di mobile, sejajarkan tombol `+ Tambah`, dan perbesar tombol aksi ke `size-10`.
+    - `/settings`: ubah pemilih tema mobile ke `grid-cols-3` kompak, item statistik ke-5 `col-span-2 sm:col-span-1`, tombol `Unduh JSON`/`Excel` 2 kolom, dan tombol `Reset`/`Keluar` full-width di `< sm`.
+    - Landing (`/`) & Login (`/login`): rapikan nominal preview hero (`truncate` / `text-xs sm:text-base`), samakan copy *"riwayat 6 bulan"*, padatkan padding vertikal section mobile, dan perluas area sentuh link `Beranda` di `/login`.
 - [ ] **9.2** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
 - [ ] **9.3** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
 - [ ] **9.4** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).

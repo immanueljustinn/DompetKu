@@ -176,7 +176,7 @@ export function MobileBottomNav({
         <SheetContent
           id="mobile-more-sheet"
           side="bottom"
-          className="rounded-t-2xl border-t border-outline-variant bg-card dark:bg-surface-container-high px-4 pb-6 pt-3 max-h-[85vh] overflow-y-auto"
+          className="rounded-t-2xl border-t border-outline-variant bg-card dark:bg-surface-container-high px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto"
         >
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-outline-variant/80" />
           <SheetHeader className="p-0 pb-2 text-left">

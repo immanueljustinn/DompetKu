@@ -12,7 +12,8 @@ import {
 } from "recharts";
 import { BarChart3 } from "lucide-react";
 
-import { formatMonthLabel, formatRupiah } from "@/lib/format";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
+import { formatMonthLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { MonthlyCashflowPoint } from "@/types/finance";
 
@@ -34,6 +35,7 @@ interface CustomTooltipProps {
 }
 
 function CashflowTooltip({ active, payload }: CustomTooltipProps) {
+  const { formatAmount } = useFormatRupiah();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload;
   if (!point) return null;
@@ -52,7 +54,7 @@ function CashflowTooltip({ active, payload }: CustomTooltipProps) {
             Pemasukan
           </span>
           <span className="font-mono font-semibold tabular-nums text-income">
-            {formatRupiah(point.income)}
+            {formatAmount(point.income)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-4">
@@ -61,7 +63,7 @@ function CashflowTooltip({ active, payload }: CustomTooltipProps) {
             Pengeluaran
           </span>
           <span className="font-mono font-semibold tabular-nums text-danger">
-            {formatRupiah(point.expense)}
+            {formatAmount(point.expense)}
           </span>
         </div>
         <div className="mt-1 pt-1.5 border-t border-outline-variant/70 flex items-center justify-between gap-4">
@@ -72,7 +74,7 @@ function CashflowTooltip({ active, payload }: CustomTooltipProps) {
               isPositiveNet ? "text-income" : "text-danger"
             )}
           >
-            {formatRupiah(point.net, { showSign: true })}
+            {formatAmount(point.net, { showSign: true })}
           </span>
         </div>
       </div>
@@ -123,6 +125,7 @@ export function CashflowTrendChart({
     () => true,
     () => false
   );
+  const { formatAmount, isHidden } = useFormatRupiah();
 
   const hasData = React.useMemo(
     () => data.some((d) => d.income > 0 || d.expense > 0),
@@ -136,13 +139,14 @@ export function CashflowTrendChart({
 
   const srSummary = React.useMemo(() => {
     if (!hasData) return "Belum ada data pemasukan atau pengeluaran dalam 6 bulan terakhir.";
+    if (isHidden) return "Grafik tren pemasukan dan pengeluaran 6 bulan terakhir (nominal disembunyikan).";
     return data
       .map(
         (d) =>
-          `${formatMonthLabel(d.month)}: pemasukan ${formatRupiah(d.income)}, pengeluaran ${formatRupiah(d.expense)}`
+          `${formatMonthLabel(d.month)}: pemasukan ${formatAmount(d.income)}, pengeluaran ${formatAmount(d.expense)}`
       )
       .join("; ");
-  }, [data, hasData]);
+  }, [data, hasData, isHidden, formatAmount]);
 
   return (
     <article
@@ -231,7 +235,13 @@ export function CashflowTrendChart({
                     fontSize: 11,
                   }}
                   tickFormatter={(value: number) =>
-                    value === 0 ? "0" : formatRupiah(value, { compact: true })
+                    isHidden
+                      ? value === 0
+                        ? "0"
+                        : "••••"
+                      : value === 0
+                        ? "0"
+                        : formatAmount(value, { compact: true })
                   }
                 />
                 <Tooltip

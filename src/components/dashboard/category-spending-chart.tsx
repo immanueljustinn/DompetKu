@@ -4,8 +4,9 @@ import * as React from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { PieChart as PieChartIcon, Plus } from "lucide-react";
 
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { Button } from "@/components/ui/button";
-import { formatMonthLabel, formatRupiah } from "@/lib/format";
+import { formatMonthLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CategorySpendingItem } from "@/types/finance";
 
@@ -36,6 +37,7 @@ interface CustomTooltipProps {
 }
 
 function CategoryTooltip({ active, payload }: CustomTooltipProps) {
+  const { formatAmount } = useFormatRupiah();
   if (!active || !payload || payload.length === 0) return null;
   const slice = payload[0]?.payload;
   if (!slice) return null;
@@ -52,7 +54,7 @@ function CategoryTooltip({ active, payload }: CustomTooltipProps) {
         </p>
       </div>
       <p className="font-mono text-sm font-semibold tabular-nums text-foreground">
-        {formatRupiah(slice.amount)}
+        {formatAmount(slice.amount)}
       </p>
       <p className="text-[11px] text-muted-foreground mt-0.5">
         {slice.percentage.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
@@ -74,6 +76,7 @@ export function CategorySpendingChart({
     () => true,
     () => false
   );
+  const { formatAmount, isHidden } = useFormatRupiah();
   const [hoveredId, setHoveredId] = React.useState<string | null>(null);
 
   const totalExpense = React.useMemo(
@@ -127,10 +130,15 @@ export function CategorySpendingChart({
     if (slices.length === 0) {
       return `Belum ada pengeluaran pada bulan ${formatMonthLabel(selectedMonth)}.`;
     }
-    return `Total pengeluaran ${formatMonthLabel(selectedMonth)} sebesar ${formatRupiah(totalExpense)}: ${slices
-      .map((s) => `${s.name} ${s.percentage}% (${formatRupiah(s.amount)})`)
+    if (isHidden) {
+      return `Distribusi pengeluaran ${formatMonthLabel(selectedMonth)} (nominal disembunyikan): ${slices
+        .map((s) => `${s.name} ${s.percentage}%`)
+        .join(", ")}.`;
+    }
+    return `Total pengeluaran ${formatMonthLabel(selectedMonth)} sebesar ${formatAmount(totalExpense)}: ${slices
+      .map((s) => `${s.name} ${s.percentage}% (${formatAmount(s.amount)})`)
       .join(", ")}.`;
-  }, [slices, selectedMonth, totalExpense]);
+  }, [slices, selectedMonth, totalExpense, isHidden, formatAmount]);
 
   return (
     <article
@@ -180,13 +188,13 @@ export function CategorySpendingChart({
           <div className="relative size-44 shrink-0 flex items-center justify-center">
             <div
               className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4"
-              title={`Total pengeluaran: ${formatRupiah(totalExpense)}`}
+              title={isHidden ? undefined : `Total pengeluaran: ${formatAmount(totalExpense)}`}
             >
               <span className="text-[11px] font-medium text-muted-foreground">
                 Total
               </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-foreground leading-tight mt-0.5">
-                {formatRupiah(totalExpense, { compact: true })}
+                {formatAmount(totalExpense, { compact: true })}
               </span>
             </div>
 
@@ -234,37 +242,56 @@ export function CategorySpendingChart({
             )}
           </div>
 
-          {/* Legenda Kategori */}
-          <ul className="w-full flex-1 flex flex-col gap-2 min-w-0">
+          {/* Legenda Kategori (mendukung hover desktop & tap layar sentuh) */}
+          <ul className="w-full flex-1 flex flex-col gap-1 min-w-0">
             {slices.map((slice) => {
               const isHighlighted = hoveredId === slice.id;
               return (
-                <li
-                  key={slice.id}
-                  onMouseEnter={() => setHoveredId(slice.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                  title={`${slice.name}: ${formatRupiah(slice.amount)} (${slice.transactionCount} transaksi)`}
-                  className={cn(
-                    "flex items-center justify-between gap-2 rounded-lg px-2 py-1 -mx-2 transition-colors cursor-default",
-                    isHighlighted && "bg-surface-container-high/70"
-                  )}
-                >
-                  <span className="inline-flex items-center gap-2 min-w-0">
-                    <span
-                      className="size-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: slice.color }}
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs sm:text-sm text-foreground truncate">
-                      {slice.name}
+                <li key={slice.id}>
+                  <button
+                    type="button"
+                    aria-pressed={isHighlighted}
+                    onClick={() =>
+                      setHoveredId((prev) =>
+                        prev === slice.id ? null : slice.id
+                      )
+                    }
+                    onMouseEnter={() => setHoveredId(slice.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    title={
+                      isHidden
+                        ? `${slice.name} (${slice.transactionCount} transaksi)`
+                        : `${slice.name}: ${formatAmount(slice.amount)} (${slice.transactionCount} transaksi)`
+                    }
+                    className={cn(
+                      "w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 -mx-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      isHighlighted
+                        ? "bg-surface-container-high/80"
+                        : "hover:bg-surface-container-high/50"
+                    )}
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        className="size-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: slice.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="text-xs sm:text-sm text-foreground truncate">
+                        {slice.name}
+                      </span>
                     </span>
-                  </span>
-                  <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground shrink-0">
-                    {slice.percentage.toLocaleString("id-ID", {
-                      maximumFractionDigits: 1,
-                    })}
-                    %
-                  </span>
+                    <span className="inline-flex items-center gap-2 shrink-0 font-mono text-xs tabular-nums">
+                      <span className="font-semibold text-foreground">
+                        {formatAmount(slice.amount, { compact: true })}
+                      </span>
+                      <span className="text-muted-foreground w-10 text-right">
+                        {slice.percentage.toLocaleString("id-ID", {
+                          maximumFractionDigits: 1,
+                        })}
+                        %
+                      </span>
+                    </span>
+                  </button>
                 </li>
               );
             })}

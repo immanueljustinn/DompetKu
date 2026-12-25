@@ -23,8 +23,9 @@ import { CategoryFormDialog } from "@/components/categories/category-form-dialog
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
-import { formatMonthLabel, formatRupiah } from "@/lib/format";
+import { formatMonthLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Category, CategoryType } from "@/types/finance";
 
@@ -51,26 +52,26 @@ function CategoriesSkeleton() {
   );
 }
 
-interface CategoryItemProps {
-  category: Category;
-  stats: CategoryStats;
-  onEdit: (category: Category) => void;
-  onRemove: (category: Category) => void;
-  variant: "row" | "card";
-}
-
 function CategoryItem({
   category,
   stats,
+  formatAmount,
   onEdit,
   onRemove,
   variant,
-}: CategoryItemProps) {
+}: {
+  category: Category;
+  stats: CategoryStats;
+  formatAmount: (amount: number) => string;
+  onEdit: (category: Category) => void;
+  onRemove: (category: Category) => void;
+  variant: "row" | "card";
+}) {
   const willArchive = stats.isReferenced;
 
   const caption =
     stats.monthlyCount > 0
-      ? `${stats.monthlyCount} transaksi • ${formatRupiah(stats.monthlyTotal)}`
+      ? `${stats.monthlyCount} transaksi • ${formatAmount(stats.monthlyTotal)}`
       : stats.totalTxCount > 0
         ? `Belum ada bulan ini • ${stats.totalTxCount} riwayat`
         : "Belum dipakai";
@@ -115,7 +116,7 @@ function CategoryItem({
           onClick={() => onEdit(category)}
           aria-label={`Edit kategori ${category.name}`}
           title={`Edit ${category.name}`}
-          className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
+          className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
         >
           <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -132,7 +133,7 @@ function CategoryItem({
             willArchive ? `Arsipkan ${category.name}` : `Hapus ${category.name}`
           }
           className={cn(
-            "inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
+            "inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
             willArchive
               ? "text-warning hover:bg-warning-container/60"
               : "text-danger hover:bg-danger-container/60"
@@ -187,6 +188,7 @@ export function CategoriesView() {
   const [showArchived, setShowArchived] = React.useState(false);
 
   const currentMonthKey = useCurrentMonthKey();
+  const { formatAmount: formatRupiah } = useFormatRupiah();
   const currentMonthLabel = React.useMemo(
     () => (currentMonthKey ? formatMonthLabel(currentMonthKey) : "bulan ini"),
     [currentMonthKey]
@@ -317,8 +319,8 @@ export function CategoriesView() {
     return (
       <TabsContent value={type} className="mt-5 flex flex-col gap-5">
         {/* Ringkasan Total Bulan Berjalan (Adopsi Stitch) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container px-4 py-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-foreground min-w-0">
             {isIncome ? (
               <ArrowDownLeft
                 className="size-4 text-income shrink-0"
@@ -332,14 +334,14 @@ export function CategoriesView() {
                 aria-hidden="true"
               />
             )}
-            <span>
+            <span className="truncate">
               {isIncome ? "Total Pemasukan" : "Total Pengeluaran"}{" "}
               {currentMonthLabel}
             </span>
           </div>
           <span
             className={cn(
-              "font-mono text-sm sm:text-base font-semibold tabular-nums",
+              "font-mono text-sm sm:text-base font-semibold tabular-nums shrink-0",
               isIncome ? "text-income" : "text-danger"
             )}
           >
@@ -393,6 +395,7 @@ export function CategoriesView() {
                       isReferenced: false,
                     }
                   }
+                  formatAmount={formatRupiah}
                   onEdit={handleOpenEdit}
                   onRemove={setConfirmCategory}
                   variant="row"
@@ -414,6 +417,7 @@ export function CategoriesView() {
                       isReferenced: false,
                     }
                   }
+                  formatAmount={formatRupiah}
                   onEdit={handleOpenEdit}
                   onRemove={setConfirmCategory}
                   variant="card"
@@ -511,12 +515,12 @@ export function CategoriesView() {
   return (
     <div className="flex flex-col gap-6">
       {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground truncate">
             Kategori
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="hidden sm:block text-sm text-muted-foreground">
             Atur kategori pengeluaran dan pemasukan beserta ikon serta warnanya.
           </p>
         </div>
@@ -524,10 +528,11 @@ export function CategoriesView() {
         <Button
           type="button"
           onClick={handleOpenCreate}
-          className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 self-start sm:self-auto shrink-0"
+          className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 sm:px-5 shrink-0 cursor-pointer"
         >
-          <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>Tambah Kategori</span>
+          <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span className="sm:hidden">Tambah</span>
+          <span className="hidden sm:inline">Tambah Kategori</span>
         </Button>
       </header>
 
@@ -551,10 +556,10 @@ export function CategoriesView() {
             }
           }}
         >
-          <TabsList className="h-auto w-full sm:w-fit grid grid-cols-2 sm:inline-flex rounded-full bg-surface-container border border-outline-variant p-1">
+          <TabsList className="group-data-horizontal/tabs:h-auto h-auto w-full sm:w-fit grid grid-cols-2 sm:inline-flex rounded-full bg-surface-container border border-outline-variant p-1">
             <TabsTrigger
               value="expense"
-              className="rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
+              className="h-auto rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
             >
               <ArrowUpRight className="size-4 text-danger" strokeWidth={1.75} aria-hidden="true" />
               <span>Pengeluaran</span>
@@ -564,7 +569,7 @@ export function CategoriesView() {
             </TabsTrigger>
             <TabsTrigger
               value="income"
-              className="rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
+              className="h-auto rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
             >
               <ArrowDownLeft className="size-4 text-income" strokeWidth={1.75} aria-hidden="true" />
               <span>Pemasukan</span>

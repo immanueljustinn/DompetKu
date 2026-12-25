@@ -43,12 +43,12 @@ import {
   computeMonthlyCashflow,
   filterTransactions,
 } from "@/lib/data/repository";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
   advanceRecurringDate,
   formatDateShort,
   formatMonthLabel,
   formatRelativeDateGroup,
-  formatRupiah,
   getDueDateMeta,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -143,6 +143,7 @@ export function DashboardView() {
     skipRecurringSchedule,
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
+  const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
 
   const currentMonthKey = useCurrentMonthKey();
   const todayISO = useTodayISO();
@@ -388,7 +389,7 @@ export function DashboardView() {
           </div>
           <p
             className="font-display text-3xl font-bold tracking-tight tabular-nums text-white truncate"
-            title={formatRupiah(summary.totalBalance)}
+            title={isHidden ? undefined : formatRupiah(summary.totalBalance)}
           >
             {formatRupiah(summary.totalBalance)}
           </p>
@@ -421,7 +422,7 @@ export function DashboardView() {
             <div>
               <p
                 className="font-mono text-sm font-semibold tabular-nums text-income truncate"
-                title={formatRupiah(summary.monthlyIncome, { showSign: true })}
+                title={isHidden ? undefined : formatRupiah(summary.monthlyIncome, { showSign: true })}
               >
                 {summary.monthlyIncome > 0
                   ? formatRupiah(summary.monthlyIncome, { showSign: true })
@@ -448,9 +449,11 @@ export function DashboardView() {
               <p
                 className="font-mono text-sm font-semibold tabular-nums text-danger truncate"
                 title={
-                  summary.monthlyExpense > 0
-                    ? `-${formatRupiah(summary.monthlyExpense)}`
-                    : formatRupiah(0)
+                  isHidden
+                    ? undefined
+                    : summary.monthlyExpense > 0
+                      ? `-${formatRupiah(summary.monthlyExpense)}`
+                      : formatRupiah(0)
                 }
               >
                 {summary.monthlyExpense > 0
@@ -483,7 +486,7 @@ export function DashboardView() {
           <div className="min-w-0">
             <p
               className="font-mono text-lg 2xl:text-xl font-semibold tabular-nums text-foreground truncate"
-              title={formatRupiah(summary.totalBalance)}
+              title={isHidden ? undefined : formatRupiah(summary.totalBalance)}
             >
               {formatRupiah(summary.totalBalance)}
             </p>
@@ -506,7 +509,7 @@ export function DashboardView() {
           <div className="min-w-0">
             <p
               className="font-mono text-lg 2xl:text-xl font-semibold tabular-nums text-income truncate"
-              title={formatRupiah(summary.monthlyIncome, { showSign: true })}
+              title={isHidden ? undefined : formatRupiah(summary.monthlyIncome, { showSign: true })}
             >
               {summary.monthlyIncome > 0
                 ? formatRupiah(summary.monthlyIncome, { showSign: true })
@@ -532,9 +535,11 @@ export function DashboardView() {
             <p
               className="font-mono text-lg 2xl:text-xl font-semibold tabular-nums text-danger truncate"
               title={
-                summary.monthlyExpense > 0
-                  ? `-${formatRupiah(summary.monthlyExpense)}`
-                  : formatRupiah(0)
+                isHidden
+                  ? undefined
+                  : summary.monthlyExpense > 0
+                    ? `-${formatRupiah(summary.monthlyExpense)}`
+                    : formatRupiah(0)
               }
             >
               {summary.monthlyExpense > 0
@@ -578,7 +583,7 @@ export function DashboardView() {
                     ? "text-secondary dark:text-income"
                     : "text-danger"
               )}
-              title={formatRupiah(summary.netCashflow, { showSign: true })}
+              title={isHidden ? undefined : formatRupiah(summary.netCashflow, { showSign: true })}
             >
               {formatRupiah(summary.netCashflow, { showSign: true })}
             </p>
@@ -619,7 +624,7 @@ export function DashboardView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {visibleDueSchedules.map((schedule) => {
+            {visibleDueSchedules.map((schedule, idx) => {
               const wallet = walletMap.get(schedule.wallet_id);
               const dueMeta = getDueDateMeta(schedule.next_due_date, todayISO);
               const isBusy = busyRecurringId === schedule.id;
@@ -628,7 +633,10 @@ export function DashboardView() {
               return (
                 <article
                   key={schedule.id}
-                  className="rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className={cn(
+                    "rounded-xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+                    idx >= 2 && "hidden md:flex"
+                  )}
                 >
                   <div className="min-w-0 flex flex-col gap-0.5">
                     <h3 className="text-sm font-semibold text-foreground truncate">
@@ -695,8 +703,17 @@ export function DashboardView() {
             })}
           </div>
 
+          {dueSchedules.length > 2 && (
+            <Link
+              href="/recurring"
+              className="md:hidden text-xs font-semibold text-primary hover:underline self-start"
+            >
+              Lihat semua {dueSchedules.length} jadwal jatuh tempo →
+            </Link>
+          )}
+
           {remainingDueCount > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="hidden md:block text-xs text-muted-foreground">
               Dan{" "}
               <Link
                 href="/recurring"
@@ -786,7 +803,7 @@ export function DashboardView() {
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
       >
         {/* Ringkasan Anggaran Bulan Ini */}
-        <article className="lg:col-span-5 rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4">
+        <article className="order-2 lg:order-1 lg:col-span-5 rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4">
           <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">
@@ -894,7 +911,7 @@ export function DashboardView() {
         </article>
 
         {/* 5 Transaksi Terbaru */}
-        <article className="lg:col-span-7 rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4">
+        <article className="order-1 lg:order-2 lg:col-span-7 rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4">
           <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">

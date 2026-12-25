@@ -13,6 +13,7 @@ import {
   Repeat,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -31,6 +32,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
@@ -38,12 +46,13 @@ import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { TransactionDetailDialog } from "@/components/transactions/transaction-detail-dialog";
 import {
   formatDateShort,
   formatMonthLabel,
   formatRelativeDateGroup,
-  formatRupiah,
+  formatRupiah as formatRupiahRaw,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
@@ -75,16 +84,28 @@ const TYPE_FILTER_OPTIONS: { value: TypeFilter; label: string }[] = [
 export function TransactionsSkeleton() {
   return (
     <div
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-3.5 sm:gap-5"
       aria-busy="true"
       aria-label="Memuat riwayat transaksi"
     >
-      <Skeleton className="h-36 w-full rounded-2xl" />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      {/* Mobile skeleton */}
+      <div className="flex flex-col gap-2.5 sm:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-10 w-52 rounded-full" />
+          <Skeleton className="h-10 w-24 rounded-full" />
+        </div>
+        <Skeleton className="h-10 w-full rounded-full" />
+      </div>
+      <Skeleton className="h-24 w-full rounded-2xl sm:hidden" />
+
+      {/* Desktop skeleton */}
+      <Skeleton className="hidden sm:block h-36 w-full rounded-2xl" />
+      <div className="hidden sm:grid sm:grid-cols-3 gap-3.5">
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-24 w-full rounded-2xl" />
         <Skeleton className="h-24 w-full rounded-2xl" />
       </div>
+
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-32 rounded-full" />
         <Skeleton className="h-44 w-full rounded-2xl" />
@@ -107,6 +128,7 @@ export function TransactionsView() {
     deleteTransaction,
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
+  const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
 
   const currentMonthKey = useCurrentMonthKey();
 
@@ -124,6 +146,7 @@ export function TransactionsView() {
 
   const [confirmTx, setConfirmTx] = React.useState<Transaction | null>(null);
   const [detailTx, setDetailTx] = React.useState<Transaction | null>(null);
+  const [filterSheetOpen, setFilterSheetOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const walletFilter =
@@ -211,6 +234,21 @@ export function TransactionsView() {
     categoryFilter !== "all" ||
     searchQuery.trim().length > 0 ||
     (selectedMonth !== null && selectedMonth !== currentMonthKey);
+
+  const activeSheetFilterCount =
+    (effectiveMonth === "all" ? 1 : 0) +
+    (typeFilter !== "all" ? 1 : 0) +
+    (walletFilter !== "all" ? 1 : 0) +
+    (categoryFilter !== "all" ? 1 : 0);
+
+  const isNonCurrentSpecificMonth =
+    selectedMonth !== null &&
+    selectedMonth !== "all" &&
+    currentMonthKey !== null &&
+    selectedMonth !== currentMonthKey;
+
+  const activeTypeLabel =
+    TYPE_FILTER_OPTIONS.find((opt) => opt.value === typeFilter)?.label ?? "";
 
   // Filter & urutkan transaksi
   const filteredTransactions = React.useMemo(() => {
@@ -366,14 +404,14 @@ export function TransactionsView() {
         (confirmTx.to_wallet_id
           ? walletMap.get(confirmTx.to_wallet_id)?.name
           : null) ?? "dompet tujuan";
-      return `Transfer ${formatRupiah(confirmTx.amount)} dari ${fromName} ke ${toName} pada ${formatDateShort(confirmTx.date)} akan dihapus, dan saldo kedua dompet akan dikembalikan.`;
+      return `Transfer ${formatRupiahRaw(confirmTx.amount)} dari ${fromName} ke ${toName} pada ${formatDateShort(confirmTx.date)} akan dihapus, dan saldo kedua dompet akan dikembalikan.`;
     }
     const catName =
       (confirmTx.category_id
         ? categoryMap.get(confirmTx.category_id)?.name
         : null) ?? "Transaksi";
     const typeText = confirmTx.type === "income" ? "Pemasukan" : "Pengeluaran";
-    return `${typeText} "${catName}" sebesar ${formatRupiah(confirmTx.amount)} menggunakan ${fromName} (${formatDateShort(confirmTx.date)}) akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.`;
+    return `${typeText} "${catName}" sebesar ${formatRupiahRaw(confirmTx.amount)} menggunakan ${fromName} (${formatDateShort(confirmTx.date)}) akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.`;
   }, [confirmTx, walletMap, categoryMap]);
 
   const periodCaption =
@@ -382,9 +420,12 @@ export function TransactionsView() {
       : formatMonthLabel(effectiveMonth);
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-3.5 sm:gap-6">
+      {/* Semantic heading untuk mobile (judul visual sudah tampil di MobileHeader) */}
+      <h1 className="sr-only sm:hidden">Transaksi</h1>
+
+      {/* Page Header (Tablet & Desktop >= sm) */}
+      <header className="hidden sm:flex sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
             Transaksi
@@ -405,7 +446,7 @@ export function TransactionsView() {
                 typeFilter !== "all" ? typeFilter : "expense",
             })
           }
-          className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 self-start sm:self-auto shrink-0"
+          className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 self-start sm:self-auto shrink-0 cursor-pointer"
         >
           <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
           <span>Catat Transaksi</span>
@@ -425,10 +466,153 @@ export function TransactionsView() {
         <TransactionsSkeleton />
       ) : (
         <>
-          {/* Filter Bar */}
+          {/* Mobile Compact Filter Bar (< sm) */}
+          <section
+            aria-label="Filter riwayat transaksi mobile"
+            className="flex flex-col gap-2.5 sm:hidden"
+          >
+            {/* Baris 1: MonthSelector ringkas + Tombol Filter Sheet */}
+            <div className="flex items-center justify-between gap-2">
+              <MonthSelector
+                value={effectiveMonth}
+                onChange={(next) => setSelectedMonth(next)}
+                currentMonthKey={null}
+                allowAll={false}
+                className="min-w-0"
+              />
+
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                aria-expanded={filterSheetOpen}
+                aria-controls="mobile-tx-filter-sheet"
+                className={cn(
+                  "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  activeSheetFilterCount > 0
+                    ? "border-primary/40 bg-primary/10 text-primary dark:bg-primary/20"
+                    : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low text-foreground hover:bg-surface-container-high"
+                )}
+              >
+                <SlidersHorizontal
+                  className="size-3.5 shrink-0"
+                  strokeWidth={1.85}
+                  aria-hidden="true"
+                />
+                <span>Filter</span>
+                {activeSheetFilterCount > 0 && (
+                  <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary text-primary-foreground px-1 font-mono text-[11px] font-semibold tabular-nums leading-none">
+                    {activeSheetFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Baris 2: Input Pencarian */}
+            <div className="relative w-full">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari catatan, kategori, dompet..."
+                aria-label="Cari transaksi"
+                className="h-10 rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low pl-9 pr-9 text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Hapus kata kunci pencarian"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-container-high hover:text-foreground cursor-pointer"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* Baris 3 (Kondisional): Chip Filter Aktif & Pintasan Bulan Ini */}
+            {(activeSheetFilterCount > 0 || isNonCurrentSpecificMonth) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {isNonCurrentSpecificMonth && currentMonthKey && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonth(currentMonthKey)}
+                    className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-surface-container-high cursor-pointer"
+                  >
+                    <span>Ke Bulan Ini</span>
+                  </button>
+                )}
+
+                {effectiveMonth === "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonth(null)}
+                    aria-label="Hapus filter Semua Bulan"
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
+                  >
+                    <span>Semua Bulan</span>
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                )}
+
+                {typeFilter !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => handleTypeFilterChange("all")}
+                    aria-label={`Hapus filter ${activeTypeLabel}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
+                  >
+                    <span>{activeTypeLabel}</span>
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                )}
+
+                {selectedWalletObj && (
+                  <button
+                    type="button"
+                    onClick={() => setWalletFilter("all")}
+                    aria-label={`Hapus filter dompet ${selectedWalletObj.name}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer max-w-44"
+                  >
+                    <span className="truncate">{selectedWalletObj.name}</span>
+                    <X className="size-3 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {selectedCategoryObj && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter("all")}
+                    aria-label={`Hapus filter kategori ${selectedCategoryObj.name}`}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer max-w-44"
+                  >
+                    <span className="truncate">{selectedCategoryObj.name}</span>
+                    <X className="size-3 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {activeSheetFilterCount > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <RotateCcw className="size-3" aria-hidden="true" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Filter Bar Tablet & Desktop (>= sm) */}
           <section
             aria-label="Filter riwayat transaksi"
-            className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 sm:p-5 flex flex-col gap-4"
+            className="hidden sm:flex rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 sm:p-5 flex-col gap-4"
           >
             {/* Baris 1: Bulan Kalender + Pencarian */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -623,10 +807,88 @@ export function TransactionsView() {
             </div>
           </section>
 
-          {/* Ringkasan Singkat Hasil Filter (Mengecualikan Transfer) */}
+          {/* Ringkasan Kompak Mobile (< sm): 1 Kartu Strip Tunggal */}
+          <section
+            aria-label="Ringkasan hasil filter mobile"
+            className="sm:hidden rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low px-4 py-3 flex flex-col gap-2.5"
+          >
+            <div className="grid grid-cols-2 divide-x divide-outline-variant/70">
+              <div className="pr-3 min-w-0 flex flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                  <ArrowDownLeft
+                    className="size-3.5 text-income shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Masuk</span>
+                </span>
+                <p
+                  className="font-mono text-sm font-semibold tabular-nums text-income truncate"
+                  title={
+                    isHidden
+                      ? undefined
+                      : summary.totalIncome > 0
+                        ? formatRupiah(summary.totalIncome, { showSign: true })
+                        : "Rp 0"
+                  }
+                >
+                  {summary.totalIncome > 0
+                    ? formatRupiah(summary.totalIncome, { showSign: true })
+                    : "Rp 0"}
+                </p>
+              </div>
+
+              <div className="pl-3 min-w-0 flex flex-col gap-0.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                  <ArrowUpRight
+                    className="size-3.5 text-danger shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>Keluar</span>
+                </span>
+                <p
+                  className="font-mono text-sm font-semibold tabular-nums text-danger truncate"
+                  title={
+                    isHidden
+                      ? undefined
+                      : summary.totalExpense > 0
+                        ? formatRupiah(-summary.totalExpense)
+                        : "Rp 0"
+                  }
+                >
+                  {summary.totalExpense > 0
+                    ? formatRupiah(-summary.totalExpense)
+                    : "Rp 0"}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-outline-variant/70 flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted-foreground font-medium truncate">
+                Arus Kas Bersih &bull; {summary.count} transaksi
+              </span>
+              <span
+                className={cn(
+                  "font-mono font-semibold tabular-nums shrink-0",
+                  summary.netCashflow > 0
+                    ? "text-income"
+                    : summary.netCashflow < 0
+                      ? "text-danger"
+                      : "text-foreground"
+                )}
+              >
+                {formatRupiah(summary.netCashflow, {
+                  showSign: summary.netCashflow > 0,
+                })}
+              </span>
+            </div>
+          </section>
+
+          {/* Ringkasan Singkat Hasil Filter Tablet & Desktop (>= sm) */}
           <section
             aria-label="Ringkasan hasil filter"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+            className="hidden sm:grid sm:grid-cols-3 gap-3.5"
           >
             {/* Total Pemasukan */}
             <div className="rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
@@ -875,14 +1137,14 @@ export function TransactionsView() {
                         return (
                           <article
                             key={tx.id}
-                            className="px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-surface-container-low/60 dark:hover:bg-surface-container/60 transition-colors"
+                            className="px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 hover:bg-surface-container-low/60 dark:hover:bg-surface-container/60 transition-colors"
                           >
                             {/* Area Klik: Buka Modal Detail Transaksi */}
                             <button
                               type="button"
                               onClick={() => setDetailTx(tx)}
                               aria-label={`Lihat detail transaksi ${title}`}
-                              className="flex items-center justify-between gap-3 min-w-0 flex-1 text-left rounded-xl -my-1.5 -ml-2 px-2 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                              className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-12 text-left rounded-xl -my-1 -ml-1.5 px-1.5 py-1.5 active:bg-surface-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                             >
                               {/* Kiri: Ikon + Detail Transaksi */}
                               <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -993,8 +1255,8 @@ export function TransactionsView() {
                               </div>
                             </button>
 
-                            {/* Kanan: Aksi Edit/Hapus */}
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            {/* Kanan: Aksi Edit/Hapus (Desktop >= sm; di mobile tersedia di modal detail) */}
+                            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1037,7 +1299,242 @@ export function TransactionsView() {
         </>
       )}
 
-      {/* Modal Detail Transaksi (Baca-saja) */}
+      {/* Bottom Sheet Filter Mobile (< sm) */}
+      <Sheet open={filterSheetOpen} onOpenChange={setFilterSheetOpen}>
+        <SheetContent
+          id="mobile-tx-filter-sheet"
+          side="bottom"
+          showCloseButton={true}
+          className="rounded-t-2xl border-t border-outline-variant bg-card dark:bg-surface-container-high px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-h-[85dvh] overflow-y-auto gap-4"
+        >
+          <div className="mx-auto h-1 w-10 rounded-full bg-outline-variant/80" />
+          <SheetHeader className="p-0 text-left pr-8">
+            <SheetTitle className="font-display text-base font-semibold text-foreground">
+              Filter Transaksi
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              Saring riwayat berdasarkan periode, tipe, dompet, atau kategori.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="flex flex-col gap-4">
+            {/* Periode */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Periode
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {currentMonthKey && (
+                  <button
+                    type="button"
+                    aria-pressed={effectiveMonth === currentMonthKey}
+                    onClick={() => setSelectedMonth(currentMonthKey)}
+                    className={cn(
+                      "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                      effectiveMonth === currentMonthKey
+                        ? "border-primary/40 bg-primary text-primary-foreground"
+                        : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+                    )}
+                  >
+                    Bulan Ini ({formatMonthLabel(currentMonthKey)})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={effectiveMonth === "all"}
+                  onClick={() => setSelectedMonth("all")}
+                  className={cn(
+                    "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                    effectiveMonth === "all"
+                      ? "border-primary/40 bg-primary text-primary-foreground"
+                      : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+                  )}
+                >
+                  Semua Bulan
+                </button>
+              </div>
+            </div>
+
+            {/* Tipe Transaksi (flex-wrap sesuai Chip Collection Reflow) */}
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                Tipe Transaksi
+              </span>
+              <div
+                role="group"
+                aria-label="Filter tipe transaksi mobile"
+                className="flex flex-wrap items-center gap-2"
+              >
+                {TYPE_FILTER_OPTIONS.map((opt) => {
+                  const isActive = typeFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleTypeFilterChange(opt.value)}
+                      className={cn(
+                        "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer",
+                        isActive
+                          ? "border-primary/40 bg-primary text-primary-foreground"
+                          : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Dompet */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground">
+                Dompet
+              </span>
+              <Select
+                value={walletFilter}
+                onValueChange={(val) => setWalletFilter(val ?? "all")}
+              >
+                <SelectTrigger
+                  aria-label="Filter dompet mobile"
+                  className="w-full h-10 rounded-xl border-outline-variant bg-background px-3.5 text-sm font-medium"
+                >
+                  <SelectValue>
+                    {selectedWalletObj ? (
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="size-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: selectedWalletObj.color }}
+                        />
+                        <span className="truncate">
+                          {selectedWalletObj.name}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <WalletIcon
+                          className="size-4 shrink-0"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>Semua Dompet</span>
+                      </span>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false}>
+                  <SelectItem value="all">Semua Dompet</SelectItem>
+                  {filterableWallets.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="size-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: w.color }}
+                        />
+                        <span className="truncate">
+                          {w.name}
+                          {w.is_archived ? " (Arsip)" : ""}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Kategori */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-foreground">
+                Kategori
+              </span>
+              <Select
+                value={categoryFilter}
+                onValueChange={(val) => setCategoryFilter(val ?? "all")}
+                disabled={typeFilter === "transfer"}
+              >
+                <SelectTrigger
+                  aria-label="Filter kategori mobile"
+                  className="w-full h-10 rounded-xl border-outline-variant bg-background px-3.5 text-sm font-medium"
+                >
+                  <SelectValue>
+                    {selectedCategoryObj ? (
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="size-2.5 rounded-full shrink-0"
+                          style={{
+                            backgroundColor: selectedCategoryObj.color,
+                          }}
+                        />
+                        <span className="truncate">
+                          {selectedCategoryObj.name}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">
+                        {typeFilter === "transfer"
+                          ? "Tanpa Kategori (Transfer)"
+                          : "Semua Kategori"}
+                      </span>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent align="start" alignItemWithTrigger={false}>
+                  <SelectItem value="all">Semua Kategori</SelectItem>
+                  {filterableCategories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="flex size-4 shrink-0 items-center justify-center rounded-full text-white"
+                          style={{ backgroundColor: c.color }}
+                        >
+                          <FinanceIcon
+                            name={c.icon}
+                            className="size-2.5"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="truncate">
+                          {c.name}
+                          {c.is_archived ? " (Arsip)" : ""}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Footer Aksi Filter */}
+            <div className="flex items-center gap-2.5 pt-2 border-t border-outline-variant/80">
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetFilters}
+                  className="h-10 rounded-full border-outline-variant px-4 text-xs font-semibold cursor-pointer"
+                >
+                  <RotateCcw
+                    className="size-3.5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>Reset</span>
+                </Button>
+              )}
+              <Button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="flex-1 h-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold cursor-pointer"
+              >
+                Tampilkan {summary.count} Transaksi
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Modal Detail Transaksi (dengan aksi Edit & Hapus) */}
       <TransactionDetailDialog
         transaction={detailTx}
         open={Boolean(detailTx)}
@@ -1047,6 +1544,14 @@ export function TransactionsView() {
         walletMap={walletMap}
         categoryMap={categoryMap}
         recurringMap={recurringMap}
+        onEdit={(tx) => {
+          setDetailTx(null);
+          openTransactionModal({ transaction: tx });
+        }}
+        onDelete={(tx) => {
+          setDetailTx(null);
+          setConfirmTx(tx);
+        }}
       />
 
       {/* Dialog Konfirmasi Hapus Transaksi (showCloseButton={false}) */}

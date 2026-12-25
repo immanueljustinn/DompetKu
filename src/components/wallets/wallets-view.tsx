@@ -24,10 +24,11 @@ import { FinanceIcon } from "@/components/categories/category-icon";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
 import { WalletFormDialog } from "@/components/wallets/wallet-form-dialog";
 import { WALLET_TYPE_LABELS } from "@/lib/constants";
-import { formatMonthLabel, formatRupiah } from "@/lib/format";
+import { formatMonthLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Wallet, WalletType } from "@/types/finance";
 
@@ -78,6 +79,7 @@ export function WalletsView() {
     updateWallet,
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
+  const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
 
   const [filterType, setFilterType] = React.useState<FilterType>("all");
   const [formOpen, setFormOpen] = React.useState(false);
@@ -240,7 +242,7 @@ export function WalletsView() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 shrink-0">
           <Button
             type="button"
             variant="outline"
@@ -251,19 +253,21 @@ export function WalletsView() {
                 ? "Catat transfer antar dompet"
                 : "Tambahkan minimal 2 dompet aktif untuk transfer"
             }
-            className="rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low hover:bg-surface-container-high h-10 px-4"
+            className="rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low hover:bg-surface-container-high h-10 px-3 sm:px-4 cursor-pointer"
           >
-            <ArrowLeftRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Transfer Antar Dompet</span>
+            <ArrowLeftRight className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sm:hidden">Transfer</span>
+            <span className="hidden sm:inline">Transfer Antar Dompet</span>
           </Button>
 
           <Button
             type="button"
             onClick={handleOpenCreate}
-            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5"
+            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-3 sm:px-5 cursor-pointer"
           >
-            <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Tambah Dompet</span>
+            <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span className="sm:hidden">Tambah</span>
+            <span className="hidden sm:inline">Tambah Dompet</span>
           </Button>
         </div>
       </header>
@@ -496,9 +500,13 @@ export function WalletsView() {
                                 ? "text-income"
                                 : "text-muted-foreground"
                             )}
-                            title={formatRupiah(stats.monthlyIncome, {
-                              showSign: true,
-                            })}
+                            title={
+                              isHidden
+                                ? undefined
+                                : formatRupiah(stats.monthlyIncome, {
+                                    showSign: true,
+                                  })
+                            }
                           >
                             {stats.monthlyIncome > 0
                               ? formatRupiah(stats.monthlyIncome, {
@@ -525,7 +533,11 @@ export function WalletsView() {
                                 ? "text-danger"
                                 : "text-muted-foreground"
                             )}
-                            title={formatRupiah(-stats.monthlyExpense)}
+                            title={
+                              isHidden
+                                ? undefined
+                                : formatRupiah(-stats.monthlyExpense)
+                            }
                           >
                             {stats.monthlyExpense > 0
                               ? formatRupiah(-stats.monthlyExpense, {
@@ -562,7 +574,7 @@ export function WalletsView() {
                               ? `Transfer dari ${wallet.name}`
                               : "Perlu minimal 2 dompet aktif"
                           }
-                          className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-tertiary hover:bg-tertiary-container/25 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                          className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-tertiary hover:bg-tertiary-container/25 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                         >
                           <ArrowLeftRight
                             className="size-4"
@@ -576,7 +588,7 @@ export function WalletsView() {
                           onClick={() => handleOpenEdit(wallet)}
                           aria-label={`Edit dompet ${wallet.name}`}
                           title={`Edit ${wallet.name}`}
-                          className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
+                          className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
                         >
                           <Pencil
                             className="size-4"
@@ -599,7 +611,7 @@ export function WalletsView() {
                               : `Hapus ${wallet.name}`
                           }
                           className={cn(
-                            "inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
+                            "inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
                             willArchive
                               ? "text-warning hover:bg-warning-container/60"
                               : "text-danger hover:bg-danger-container/60"

@@ -84,7 +84,7 @@ export function ConfirmActionDialog({
           <Button
             type="button"
             variant="outline"
-            className="rounded-full"
+            className="h-10 sm:h-9 rounded-full"
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
@@ -95,7 +95,7 @@ export function ConfirmActionDialog({
             disabled={isLoading}
             onClick={() => void onConfirm()}
             className={cn(
-              "rounded-full",
+              "h-10 sm:h-9 rounded-full",
               isWarning
                 ? "bg-warning text-white hover:bg-warning/90 dark:text-[#2F1500]"
                 : "bg-danger text-white hover:bg-danger/90 dark:text-[#410002]"

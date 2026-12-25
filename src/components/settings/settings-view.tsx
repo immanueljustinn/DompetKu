@@ -390,7 +390,7 @@ export function SettingsView() {
         <div
           role="radiogroup"
           aria-label="Pilihan tema tampilan"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+          className="grid grid-cols-3 gap-2 sm:gap-3"
         >
           {THEME_OPTIONS.map((option) => {
             const Icon = option.icon;
@@ -404,13 +404,13 @@ export function SettingsView() {
                 aria-checked={isSelected}
                 onClick={() => handleSelectTheme(option.value)}
                 className={cn(
-                  "relative rounded-xl border p-4 text-left transition-all duration-150 flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                  "relative rounded-xl border p-3 sm:p-4 text-center sm:text-left transition-all duration-150 flex flex-col items-center sm:items-stretch gap-2 sm:gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                   isSelected
                     ? "border-primary bg-primary-container/10 dark:bg-primary-container/25"
                     : "border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-high/70"
                 )}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-center sm:justify-between gap-2 w-full">
                   <span
                     className={cn(
                       "size-9 rounded-full inline-flex items-center justify-center",
@@ -423,17 +423,17 @@ export function SettingsView() {
                   </span>
 
                   {isSelected && (
-                    <span className="size-5 rounded-full bg-primary text-primary-foreground inline-flex items-center justify-center">
+                    <span className="hidden sm:inline-flex size-5 rounded-full bg-primary text-primary-foreground items-center justify-center">
                       <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">
                     {option.label}
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
                     {option.description}
                   </p>
                 </div>
@@ -475,10 +475,13 @@ export function SettingsView() {
             { label: "Transaksi", count: transactions.length },
             { label: "Anggaran", count: budgets.length },
             { label: "Jadwal", count: recurringSchedules.length },
-          ].map((stat) => (
+          ].map((stat, idx) => (
             <div
               key={stat.label}
-              className="rounded-xl border border-outline-variant/70 bg-surface-container-low/70 dark:bg-surface-container/60 px-3 py-2.5 flex flex-col gap-0.5"
+              className={cn(
+                "rounded-xl border border-outline-variant/70 bg-surface-container-low/70 dark:bg-surface-container/60 px-3 py-2.5 flex flex-col gap-0.5",
+                idx === 4 && "col-span-2 sm:col-span-1"
+              )}
             >
               <span className="text-[11px] font-medium text-muted-foreground">
                 {stat.label}
@@ -500,29 +503,34 @@ export function SettingsView() {
               Unduh cadangan lengkap dalam format JSON, atau laporan tabel rapi dalam format Excel (.xlsx) dengan filter per bulan.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center shrink-0">
             <Button
               type="button"
               variant="outline"
               onClick={handleDownloadJson}
-              className="rounded-full cursor-pointer"
+              className="h-10 sm:h-9 rounded-full cursor-pointer"
             >
-              <FileJson className="size-4 text-primary" strokeWidth={1.75} aria-hidden="true" />
-              <span>Unduh JSON</span>
+              <FileJson className="size-4 text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="truncate">Unduh JSON</span>
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => void handleDownloadXlsx()}
               disabled={isExportingXlsx || (transactions.length === 0 && wallets.length === 0)}
-              className="rounded-full cursor-pointer"
+              className="h-10 sm:h-9 rounded-full cursor-pointer"
             >
               {isExportingXlsx ? (
-                <Loader2 className="size-4 animate-spin text-secondary" aria-hidden="true" />
+                <Loader2 className="size-4 animate-spin text-secondary shrink-0" aria-hidden="true" />
               ) : (
-                <FileSpreadsheet className="size-4 text-secondary" strokeWidth={1.75} aria-hidden="true" />
+                <FileSpreadsheet className="size-4 text-secondary shrink-0" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>{isExportingXlsx ? "Menyiapkan..." : "Unduh Excel (.xlsx)"}</span>
+              <span className="sm:hidden truncate">
+                {isExportingXlsx ? "Menyiapkan..." : "Unduh Excel"}
+              </span>
+              <span className="hidden sm:inline">
+                {isExportingXlsx ? "Menyiapkan..." : "Unduh Excel (.xlsx)"}
+              </span>
             </Button>
           </div>
         </div>
@@ -541,7 +549,7 @@ export function SettingsView() {
               type="button"
               variant="outline"
               onClick={() => setResetDialogOpen(true)}
-              className="rounded-full shrink-0 border-warning/40 text-warning hover:bg-warning-container/40 cursor-pointer"
+              className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 border-warning/40 text-warning hover:bg-warning-container/40 cursor-pointer"
             >
               <RotateCcw className="size-4" strokeWidth={1.75} aria-hidden="true" />
               <span>Reset Data Demo</span>
@@ -562,7 +570,7 @@ export function SettingsView() {
               variant="outline"
               disabled={isRefreshing}
               onClick={() => void handleRefreshCloud()}
-              className="rounded-full shrink-0 cursor-pointer"
+              className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 cursor-pointer"
             >
               {isRefreshing ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -597,7 +605,7 @@ export function SettingsView() {
         <Button
           type="button"
           onClick={() => setSignOutDialogOpen(true)}
-          className="rounded-full shrink-0 bg-danger text-white hover:bg-danger/90 dark:text-[#410002] cursor-pointer"
+          className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 bg-danger text-white hover:bg-danger/90 dark:text-[#410002] cursor-pointer"
         >
           <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
           <span>{mode === "demo" ? "Keluar Mode Demo" : "Keluar Akun"}</span>

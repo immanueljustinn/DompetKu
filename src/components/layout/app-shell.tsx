@@ -112,16 +112,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Area Konten Utama */}
         <div
           className={cn(
-            "flex-1 flex flex-col min-w-0 lg:pl-[var(--sidebar-width)]",
+            "flex-1 flex flex-col min-w-0 lg:pl-(--sidebar-width)",
             !isSidebarResizing && "transition-[padding-left] duration-150 ease-out"
           )}
         >
           <MobileHeader userInitials={userInitials} />
           <DemoModeBanner />
 
-          <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8">
+          <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-8">
             {children}
           </main>
+
+          <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 lg:pb-6 border-t border-outline-variant/60 flex flex-col sm:flex-row items-center justify-between gap-1 text-xs font-medium text-muted-foreground">
+            <p>DompetKu</p>
+            <p>Dibuat oleh tinzz</p>
+          </footer>
         </div>
 
         {/* Bottom Navigation Bar Mobile (< lg) */}

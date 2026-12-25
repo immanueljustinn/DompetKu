@@ -35,9 +35,9 @@ import {
 } from "@/components/ui/select";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
   formatDateISO,
-  formatRupiah,
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
@@ -109,7 +109,7 @@ export function TransactionFormDialog({
 }: TransactionFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
         {open && (
           <TransactionFormBody
             key={`${transaction?.id ?? "new"}-${defaultType}-${defaultWalletId ?? ""}`}
@@ -143,6 +143,7 @@ function TransactionFormBody({
 }) {
   const { wallets, categories, createTransaction, updateTransaction } =
     useFinance();
+  const { formatAmount } = useFormatRupiah();
 
   const isEditing = Boolean(transaction);
 
@@ -502,7 +503,7 @@ function TransactionFormBody({
                       : "text-foreground"
                   )}
                 >
-                  {formatRupiah(availableSourceBalance)}
+                  {formatAmount(availableSourceBalance)}
                 </span>
               </span>
             )}
@@ -547,7 +548,7 @@ function TransactionFormBody({
                   </span>
                   . Setelah disimpan, saldo akan menjadi{" "}
                   <span className="font-mono font-semibold tabular-nums">
-                    {formatRupiah(projectedBalance)}
+                    {formatAmount(projectedBalance)}
                   </span>
                   . Anda tetap dapat menyimpan transaksi ini.
                 </p>
@@ -613,7 +614,7 @@ function TransactionFormBody({
                         </span>
                       </span>
                       <span className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                        {formatRupiah(w.balance, { compact: true })}
+                        {formatAmount(w.balance, { compact: true })}
                       </span>
                     </span>
                   </SelectItem>
@@ -694,7 +695,7 @@ function TransactionFormBody({
                           </span>
                         </span>
                         <span className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
-                          {formatRupiah(w.balance, { compact: true })}
+                          {formatAmount(w.balance, { compact: true })}
                         </span>
                       </span>
                     </SelectItem>
@@ -879,7 +880,7 @@ function TransactionFormBody({
           <Button
             type="button"
             variant="outline"
-            className="rounded-full"
+            className="h-10 sm:h-9 rounded-full"
             onClick={onClose}
             disabled={isSubmitting}
           >
@@ -887,7 +888,7 @@ function TransactionFormBody({
           </Button>
           <Button
             type="submit"
-            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-10 sm:h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={isSubmitDisabled}
           >
             {isSubmitting && (

@@ -130,7 +130,7 @@ export function CategoryFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
         <DialogHeader className="gap-1">
           <DialogTitle className="font-display text-lg font-semibold text-foreground">
             {isEditing ? "Edit Kategori" : "Tambah Kategori Baru"}
@@ -318,7 +318,7 @@ export function CategoryFormDialog({
             <Button
               type="button"
               variant="outline"
-              className="rounded-full"
+              className="h-10 sm:h-9 rounded-full"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
@@ -326,7 +326,7 @@ export function CategoryFormDialog({
             </Button>
             <Button
               type="submit"
-              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-10 sm:h-9 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={isSubmitting}
             >
               {isSubmitting && (
