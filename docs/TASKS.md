@@ -66,14 +66,20 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 5: Manajemen Dompet & Kategori
-- [ ] **5.1** Halaman `/wallets`:
+- [x] **5.1** Halaman `/wallets`:
   - Kartu total saldo gabungan & grid kartu per dompet (Cash, Bank, E-Wallet).
   - Modal tambah/edit dompet & arsip/hapus dompet.
   - Tombol cepat **"Transfer Antar Dompet"** yang membuka form transaksi dengan tipe `transfer`.
-- [ ] **5.2** Halaman `/categories`:
+- [x] **5.2** Halaman `/categories`:
   - Tab **Pengeluaran** dan **Pemasukan**.
   - Modal tambah/edit kategori dengan pemilih ikon & warna.
   - Proteksi/arsip jika kategori sudah dipakai oleh transaksi.
+- [x] **5.3** Polish UI/UX Landing Page (`/`) mengadopsi elemen terbaik dari desain Stitch sambil mempertahankan kekuatan yang sudah ada:
+  - Hero copy lebih spesifik (*"Catat Rupiah Harian, Kendalikan Anggaran."*) sambil mempertahankan eyebrow badge, trust note `ShieldCheck`, dan komponen interaktif `DemoModeButton` + `GoogleSignInButton`.
+  - Hero preview card: pertahankan blok saldo `primary-container` & ringkasan Pemasukan/Pengeluaran, tambahkan strip 3 dompet (`BCA`, `GoPay`, `Tunai` — ringkas 2 kolom di mobile) serta badge persentase status anggaran (`bg-warning-container`, dll.).
+  - Features section: ubah ke **Bento Grid asimetris** (`7/5` & `5/7` di desktop) dengan ikon warna semantik + *micro-visual* (chip `BCA → GoPay` + nominal transfer, pill legenda status anggaran `Aman <80% | 80–99% | ≥100%`), dan layout list horizontal hemat ruang di mobile.
+  - Bottom CTA: gunakan copy yang lebih konkret (*3 dompet, riwayat 3 bulan, siap uji tanpa login*) dengan tombol `Coba Mode Demo` + `Masuk dengan Google`.
+  - Pertahankan sticky header + blur, ukuran tombol sentuh yang nyaman, serta token semantik Tailwind v4 di `globals.css`.
 
 **Kriteria Selesai:** User dapat mengelola dompet dan kategori custom, serta melihat perubahan langsung di form transaksi.
 

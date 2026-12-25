@@ -3,9 +3,8 @@
 import * as React from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownLeft, ArrowUpRight, Check } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
 import { CATEGORY_ICON_OPTIONS, COLOR_PALETTE } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import {
   categorySchema,
   type CategoryFormValues,
@@ -130,25 +130,25 @@ export function CategoryFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
+      <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="gap-1">
+          <DialogTitle className="font-display text-lg font-semibold text-foreground">
             {isEditing ? "Edit Kategori" : "Tambah Kategori Baru"}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-sm text-muted-foreground">
             Buat kategori sesuai kebutuhanmu
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           {/* Live Preview */}
-          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low dark:bg-surface-container px-3.5 py-2.5">
             <div className="flex items-center gap-3 min-w-0">
               <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-full text-white shadow-xs transition-colors"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full text-white transition-colors"
                 style={{ backgroundColor: watchedColor }}
               >
-                <FinanceIcon name={watchedIcon} className="size-5" />
+                <FinanceIcon name={watchedIcon} className="size-5" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">
@@ -163,16 +163,16 @@ export function CategoryFormDialog({
             </div>
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+                "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
                 watchedType === "income"
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                  : "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                  ? "bg-income-container text-on-income-container"
+                  : "bg-danger-container text-on-danger-container"
               )}
             >
               {watchedType === "income" ? (
-                <ArrowDownLeft className="size-3" />
+                <ArrowDownLeft className="size-3" aria-hidden="true" />
               ) : (
-                <ArrowUpRight className="size-3" />
+                <ArrowUpRight className="size-3" aria-hidden="true" />
               )}
               {watchedType === "income" ? "Pemasukan" : "Pengeluaran"}
             </span>
@@ -185,36 +185,44 @@ export function CategoryFormDialog({
               <button
                 type="button"
                 disabled={lockType}
+                aria-pressed={watchedType === "expense"}
                 onClick={() => handleTypeSelect("expense")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition-colors cursor-pointer",
                   watchedType === "expense"
-                    ? "border-destructive/40 bg-destructive/10 text-destructive"
-                    : "border-border bg-background text-muted-foreground hover:bg-muted",
+                    ? "border-danger/30 bg-danger-container text-on-danger-container"
+                    : "border-outline-variant bg-background text-muted-foreground hover:bg-surface-container",
                   lockType && "cursor-not-allowed opacity-60"
                 )}
               >
-                <ArrowUpRight className="size-4" />
+                <ArrowUpRight className="size-4" aria-hidden="true" />
                 Pengeluaran
               </button>
               <button
                 type="button"
                 disabled={lockType}
+                aria-pressed={watchedType === "income"}
                 onClick={() => handleTypeSelect("income")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition-colors cursor-pointer",
                   watchedType === "income"
-                    ? "border-emerald-600/40 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300"
-                    : "border-border bg-background text-muted-foreground hover:bg-muted",
+                    ? "border-income/30 bg-income-container text-on-income-container"
+                    : "border-outline-variant bg-background text-muted-foreground hover:bg-surface-container",
                   lockType && "cursor-not-allowed opacity-60"
                 )}
               >
-                <ArrowDownLeft className="size-4" />
+                <ArrowDownLeft className="size-4" aria-hidden="true" />
                 Pemasukan
               </button>
             </div>
+            {lockType && isEditing && (
+              <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
+                Tipe kategori dikunci karena sudah digunakan pada transaksi atau anggaran.
+              </p>
+            )}
             {form.formState.errors.type && (
-              <p className="text-xs text-destructive">
+              <p className="text-xs text-danger">
                 {form.formState.errors.type.message}
               </p>
             )}
@@ -231,10 +239,11 @@ export function CategoryFormDialog({
                   : "Contoh: Pendidikan, Donasi, Langganan AI"
               }
               aria-invalid={Boolean(form.formState.errors.name)}
+              className="rounded-lg border-outline-variant"
               {...form.register("name")}
             />
             {form.formState.errors.name && (
-              <p className="text-xs text-destructive">
+              <p className="text-xs text-danger">
                 {form.formState.errors.name.message}
               </p>
             )}
@@ -253,18 +262,20 @@ export function CategoryFormDialog({
                     type="button"
                     title={swatch.label}
                     aria-label={`Pilih warna ${swatch.label}`}
+                    aria-pressed={isSelected}
                     onClick={() =>
                       form.setValue("color", swatch.value, {
                         shouldValidate: true,
                       })
                     }
                     className={cn(
-                      "flex size-7 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                      isSelected && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      "flex size-7 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
+                      isSelected &&
+                        "ring-2 ring-foreground ring-offset-2 ring-offset-card dark:ring-offset-surface-container-high"
                     )}
                     style={{ backgroundColor: swatch.value }}
                   >
-                    {isSelected && <Check className="size-3.5 text-white" />}
+                    {isSelected && <Check className="size-3.5 text-white" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -274,7 +285,7 @@ export function CategoryFormDialog({
           {/* Pemilih Ikon */}
           <div className="space-y-1.5">
             <Label>Ikon</Label>
-            <div className="grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-border p-2">
+            <div className="grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-outline-variant p-2">
               {CATEGORY_ICON_OPTIONS.map((item) => {
                 const isSelected = watchedIcon === item.value;
                 return (
@@ -283,35 +294,44 @@ export function CategoryFormDialog({
                     type="button"
                     title={item.label}
                     aria-label={`Pilih ikon ${item.label}`}
+                    aria-pressed={isSelected}
                     onClick={() =>
                       form.setValue("icon", item.value, {
                         shouldValidate: true,
                       })
                     }
                     className={cn(
-                      "flex h-9 items-center justify-center rounded-lg border transition-colors",
+                      "flex h-9 items-center justify-center rounded-lg border transition-colors cursor-pointer",
                       isSelected
                         ? "border-primary bg-primary/10 text-primary"
-                        : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                        : "border-transparent text-muted-foreground hover:bg-surface-container hover:text-foreground"
                     )}
                   >
-                    <FinanceIcon name={item.value} className="size-4" />
+                    <FinanceIcon name={item.value} className="size-4" aria-hidden="true" />
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="-mx-6 -mb-6 rounded-b-2xl border-t border-outline-variant bg-surface-container-low dark:bg-surface-container px-6 py-4">
             <Button
               type="button"
               variant="outline"
+              className="rounded-full"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
               Batal
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+              disabled={isSubmitting}
+            >
+              {isSubmitting && (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              )}
               {isSubmitting
                 ? "Menyimpan..."
                 : isEditing
