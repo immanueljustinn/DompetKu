@@ -110,14 +110,14 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 8: Dashboard, Grafik & Pengaturan
-- [ ] **8.1** Halaman `/dashboard`:
+- [x] **8.1** Halaman `/dashboard`:
   - Selector bulan kalender.
   - 4 KPI Cards (Total Saldo, Pemasukan, Pengeluaran, Arus Kas Bersih).
   - Banner/widget pengingat jadwal rutin yang jatuh tempo (dengan tombol konfirmasi langsung).
   - Grafik **Tren Arus Kas 6 Bulan Terakhir** (Recharts Bar/Area Chart, responsif & mendukung Dark Mode).
   - Grafik **Pengeluaran per Kategori** (Recharts Donut/Pie Chart).
   - Ringkasan progres Budget bulan ini & daftar 5 transaksi terbaru.
-- [ ] **8.2** Halaman `/settings`:
+- [x] **8.2** Halaman `/settings`:
   - Info profil (atau status Mode Demo).
   - Pilihan tema (Terang / Gelap / Sistem).
   - Aksi muat ulang data contoh / reset data demo & tombol Logout.

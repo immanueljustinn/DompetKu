@@ -38,6 +38,7 @@ import { useFinance } from "@/components/providers/finance-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
+import { TransactionDetailDialog } from "@/components/transactions/transaction-detail-dialog";
 import {
   formatDateShort,
   formatMonthLabel,
@@ -47,6 +48,7 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   Category,
+  RecurringSchedule,
   Transaction,
   TransactionType,
   Wallet,
@@ -99,6 +101,7 @@ export function TransactionsView() {
     wallets,
     categories,
     transactions,
+    recurringSchedules,
     isLoading,
     error,
     deleteTransaction,
@@ -120,6 +123,7 @@ export function TransactionsView() {
   const [searchQuery, setSearchQuery] = React.useState<string>("");
 
   const [confirmTx, setConfirmTx] = React.useState<Transaction | null>(null);
+  const [detailTx, setDetailTx] = React.useState<Transaction | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const walletFilter =
@@ -147,6 +151,12 @@ export function TransactionsView() {
     for (const c of categories) map.set(c.id, c);
     return map;
   }, [categories]);
+
+  const recurringMap = React.useMemo(() => {
+    const map = new Map<string, RecurringSchedule>();
+    for (const r of recurringSchedules) map.set(r.id, r);
+    return map;
+  }, [recurringSchedules]);
 
   // Opsi dompet untuk filter (aktif + arsip yang punya transaksi)
   const filterableWallets = React.useMemo(() => {
@@ -867,101 +877,107 @@ export function TransactionsView() {
                             key={tx.id}
                             className="px-4 py-3.5 sm:px-5 flex items-center justify-between gap-3 hover:bg-surface-container-low/60 dark:hover:bg-surface-container/60 transition-colors"
                           >
-                            {/* Kiri: Ikon + Detail Transaksi */}
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                              {isTransfer ? (
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tertiary-container text-on-tertiary-container">
-                                  <ArrowLeftRight
-                                    className="size-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </span>
-                              ) : (
-                                <span
-                                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
-                                  style={{
-                                    backgroundColor:
-                                      category?.color ?? "#6E655F",
-                                  }}
-                                >
-                                  <FinanceIcon
-                                    name={category?.icon ?? "tag"}
-                                    className="size-4"
-                                    aria-hidden="true"
-                                  />
-                                </span>
-                              )}
+                            {/* Area Klik: Buka Modal Detail Transaksi */}
+                            <button
+                              type="button"
+                              onClick={() => setDetailTx(tx)}
+                              aria-label={`Lihat detail transaksi ${title}`}
+                              className="flex items-center justify-between gap-3 min-w-0 flex-1 text-left rounded-xl -my-1.5 -ml-2 px-2 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                            >
+                              {/* Kiri: Ikon + Detail Transaksi */}
+                              <div className="flex items-center gap-3 min-w-0 flex-1">
+                                {isTransfer ? (
+                                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tertiary-container text-on-tertiary-container">
+                                    <ArrowLeftRight
+                                      className="size-4"
+                                      strokeWidth={1.75}
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                ) : (
+                                  <span
+                                    className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
+                                    style={{
+                                      backgroundColor:
+                                        category?.color ?? "#6E655F",
+                                    }}
+                                  >
+                                    <FinanceIcon
+                                      name={category?.icon ?? "tag"}
+                                      className="size-4"
+                                      aria-hidden="true"
+                                    />
+                                  </span>
+                                )}
 
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <h3 className="truncate text-sm sm:text-[15px] font-semibold text-foreground">
-                                    {title}
-                                  </h3>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <h3 className="truncate text-sm sm:text-[15px] font-semibold text-foreground">
+                                      {title}
+                                    </h3>
 
-                                  {tx.recurring_id && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="rounded-full px-2 py-0 text-[10px] font-medium gap-1"
-                                    >
-                                      <Repeat
-                                        className="size-2.5"
-                                        aria-hidden="true"
-                                      />
-                                      Rutin
-                                    </Badge>
-                                  )}
-                                </div>
-
-                                {/* Baris Meta: Dompet + Catatan */}
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                                  {isTransfer ? (
-                                    <span className="inline-flex items-center gap-1 font-medium text-tertiary">
-                                      <span>
-                                        {sourceWallet?.name ?? "Dompet Asal"}
-                                      </span>
-                                      <ArrowRight
-                                        className="size-3 shrink-0"
-                                        strokeWidth={2}
-                                        aria-hidden="true"
-                                      />
-                                      <span>
-                                        {targetWallet?.name ?? "Dompet Tujuan"}
-                                      </span>
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
-                                      <span
-                                        className="size-2 rounded-full shrink-0"
-                                        style={{
-                                          backgroundColor:
-                                            sourceWallet?.color ?? "#8B716C",
-                                        }}
-                                      />
-                                      <span className="truncate">
-                                        {sourceWallet?.name ?? "Dompet"}
-                                      </span>
-                                    </span>
-                                  )}
-
-                                  {tx.note && (
-                                    <>
-                                      <span aria-hidden="true">&bull;</span>
-                                      <span
-                                        className="truncate max-w-50 sm:max-w-85"
-                                        title={tx.note}
+                                    {tx.recurring_id && (
+                                      <Badge
+                                        variant="secondary"
+                                        className="rounded-full px-2 py-0 text-[10px] font-medium gap-1"
                                       >
-                                        {tx.note}
+                                        <Repeat
+                                          className="size-2.5"
+                                          aria-hidden="true"
+                                        />
+                                        Rutin
+                                      </Badge>
+                                    )}
+                                  </div>
+
+                                  {/* Baris Meta: Dompet + Catatan */}
+                                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                                    {isTransfer ? (
+                                      <span className="inline-flex items-center gap-1 font-medium text-tertiary">
+                                        <span>
+                                          {sourceWallet?.name ?? "Dompet Asal"}
+                                        </span>
+                                        <ArrowRight
+                                          className="size-3 shrink-0"
+                                          strokeWidth={2}
+                                          aria-hidden="true"
+                                        />
+                                        <span>
+                                          {targetWallet?.name ?? "Dompet Tujuan"}
+                                        </span>
                                       </span>
-                                    </>
-                                  )}
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+                                        <span
+                                          className="size-2 rounded-full shrink-0"
+                                          style={{
+                                            backgroundColor:
+                                              sourceWallet?.color ?? "#8B716C",
+                                          }}
+                                        />
+                                        <span className="truncate">
+                                          {sourceWallet?.name ?? "Dompet"}
+                                        </span>
+                                      </span>
+                                    )}
+
+                                    {tx.note && (
+                                      <>
+                                        <span aria-hidden="true">&bull;</span>
+                                        <span
+                                          className="truncate max-w-50 sm:max-w-85"
+                                          title={tx.note}
+                                        >
+                                          {tx.note}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
 
-                            {/* Kanan: Nominal + Aksi Edit/Hapus */}
-                            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                              <div className="text-right">
+                              {/* Nominal */}
+                              <div className="text-right shrink-0">
                                 <p
                                   className={cn(
                                     "font-mono text-sm sm:text-[15px] font-semibold tabular-nums whitespace-nowrap",
@@ -975,38 +991,39 @@ export function TransactionsView() {
                                   {formattedAmount}
                                 </p>
                               </div>
+                            </button>
 
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    openTransactionModal({ transaction: tx })
-                                  }
-                                  aria-label={`Edit transaksi ${title}`}
-                                  title="Edit transaksi"
-                                  className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
-                                >
-                                  <Pencil
-                                    className="size-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
+                            {/* Kanan: Aksi Edit/Hapus */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openTransactionModal({ transaction: tx })
+                                }
+                                aria-label={`Edit transaksi ${title}`}
+                                title="Edit transaksi"
+                                className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
+                              >
+                                <Pencil
+                                  className="size-4"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmTx(tx)}
-                                  aria-label={`Hapus transaksi ${title}`}
-                                  title="Hapus transaksi"
-                                  className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-danger hover:bg-danger-container/60 transition-colors cursor-pointer"
-                                >
-                                  <Trash2
-                                    className="size-4"
-                                    strokeWidth={1.75}
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmTx(tx)}
+                                aria-label={`Hapus transaksi ${title}`}
+                                title="Hapus transaksi"
+                                className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-danger hover:bg-danger-container/60 transition-colors cursor-pointer"
+                              >
+                                <Trash2
+                                  className="size-4"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </button>
                             </div>
                           </article>
                         );
@@ -1019,6 +1036,18 @@ export function TransactionsView() {
           )}
         </>
       )}
+
+      {/* Modal Detail Transaksi (Baca-saja) */}
+      <TransactionDetailDialog
+        transaction={detailTx}
+        open={Boolean(detailTx)}
+        onOpenChange={(open) => {
+          if (!open) setDetailTx(null);
+        }}
+        walletMap={walletMap}
+        categoryMap={categoryMap}
+        recurringMap={recurringMap}
+      />
 
       {/* Dialog Konfirmasi Hapus Transaksi (showCloseButton={false}) */}
       <ConfirmActionDialog
