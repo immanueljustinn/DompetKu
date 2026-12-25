@@ -86,8 +86,8 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 6: Pencatatan & Riwayat Transaksi
-- [ ] **6.1** Buat komponen **TransactionFormDialog** (mendukung tambah & edit untuk Pemasukan, Pengeluaran, dan Transfer antar dompet dengan validasi Zod).
-- [ ] **6.2** Halaman `/transactions`:
+- [x] **6.1** Buat komponen **TransactionFormDialog** (mendukung tambah & edit untuk Pemasukan, Pengeluaran, dan Transfer antar dompet dengan validasi Zod).
+- [x] **6.2** Halaman `/transactions`:
   - Filter bar: Bulan kalender, Tipe transaksi, Dompet, Kategori, dan pencarian catatan.
   - Ringkasan singkat hasil filter (total masuk & keluar, mengecualikan transfer).
   - Daftar transaksi terkelompok per tanggal dengan aksi Edit dan Hapus (beserta dialog konfirmasi hapus).

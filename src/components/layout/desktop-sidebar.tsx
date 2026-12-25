@@ -72,7 +72,7 @@ export function DesktopSidebar({
   return (
     <aside
       className={cn(
-        "hidden lg:flex lg:flex-col lg:w-[var(--sidebar-width)] lg:shrink-0 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "hidden lg:flex lg:flex-col lg:w-(--sidebar-width) lg:shrink-0 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
         !isResizing && "transition-[width] duration-150 ease-out"
       )}
     >
@@ -118,7 +118,7 @@ export function DesktopSidebar({
             >
               <Icon
                 className={cn(
-                  "w-[18px] h-[18px] shrink-0 transition-colors",
+                  "w-4.5 h-4.5 shrink-0 transition-colors",
                   active
                     ? "text-primary"
                     : "text-muted-foreground group-hover:text-foreground"
