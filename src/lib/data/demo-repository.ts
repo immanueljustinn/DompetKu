@@ -121,6 +121,10 @@ export class DemoRepository implements FinanceRepository {
   // --------------------------------------------------------------------------
 
   async createWallet(input: CreateWalletInput): Promise<Wallet> {
+    if (!Number.isFinite(input.balance) || Math.round(input.balance) < 0) {
+      throw new Error("Saldo dompet tidak boleh kurang dari Rp 0.");
+    }
+
     const data = this.readStore();
     const now = new Date().toISOString();
 
@@ -146,6 +150,13 @@ export class DemoRepository implements FinanceRepository {
   }
 
   async updateWallet(id: string, input: UpdateWalletInput): Promise<Wallet> {
+    if (
+      input.balance !== undefined &&
+      (!Number.isFinite(input.balance) || Math.round(input.balance) < 0)
+    ) {
+      throw new Error("Saldo dompet tidak boleh kurang dari Rp 0.");
+    }
+
     const data = this.readStore();
     const now = new Date().toISOString();
     let updated: Wallet | null = null;

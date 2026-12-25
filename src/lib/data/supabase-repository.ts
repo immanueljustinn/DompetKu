@@ -133,6 +133,14 @@ export class SupabaseRepository implements FinanceRepository {
       throw new Error("Minimal satu kategori harus dipilih.");
     }
 
+    for (const wallet of input.wallets) {
+      if (!Number.isFinite(wallet.balance) || Math.round(wallet.balance) < 0) {
+        throw new Error(
+          `Saldo awal dompet "${wallet.name.trim()}" tidak boleh kurang dari Rp 0.`
+        );
+      }
+    }
+
     const { error: walletsError } = await supabase.from("wallets").insert(
       input.wallets.map((w) => ({
         user_id: this.userId,
@@ -316,6 +324,10 @@ export class SupabaseRepository implements FinanceRepository {
   // --------------------------------------------------------------------------
 
   async createWallet(input: CreateWalletInput): Promise<Wallet> {
+    if (!Number.isFinite(input.balance) || Math.round(input.balance) < 0) {
+      throw new Error("Saldo dompet tidak boleh kurang dari Rp 0.");
+    }
+
     const { data, error } = await this.client
       .from("wallets")
       .insert({
@@ -334,6 +346,13 @@ export class SupabaseRepository implements FinanceRepository {
   }
 
   async updateWallet(id: string, input: UpdateWalletInput): Promise<Wallet> {
+    if (
+      input.balance !== undefined &&
+      (!Number.isFinite(input.balance) || Math.round(input.balance) < 0)
+    ) {
+      throw new Error("Saldo dompet tidak boleh kurang dari Rp 0.");
+    }
+
     const payload: Record<string, unknown> = {};
     if (input.name !== undefined) payload.name = input.name.trim();
     if (input.type !== undefined) payload.type = input.type;

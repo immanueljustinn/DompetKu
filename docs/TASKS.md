@@ -97,11 +97,11 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
 ---
 
 ## Fase 7: Anggaran (Budget) Bulanan & Transaksi Berulang
-- [ ] **7.1** Halaman `/budgets`:
+- [x] **7.1** Halaman `/budgets`:
   - Selector bulan kalender + ringkasan total anggaran vs total terpakai.
   - Daftar kartu anggaran per kategori pengeluaran dengan progress bar berwarna (`<80%` hijau, `80–99%` kuning, `>=100%` merah).
   - Modal tambah/edit/hapus anggaran + tombol **"Salin dari Bulan Lalu"**.
-- [ ] **7.2** Halaman `/recurring`:
+- [x] **7.2** Halaman `/recurring`:
   - Bagian **"Perlu Konfirmasi"** untuk jadwal yang `next_due_date <= hari ini` dengan tombol **"Konfirmasi & Catat"** dan **"Lewati"**.
   - Daftar semua jadwal aktif/nonaktif dengan aksi tambah, edit, toggle aktif, dan hapus.
 

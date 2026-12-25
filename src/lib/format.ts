@@ -3,6 +3,7 @@ import {
   addMonths,
   addWeeks,
   addYears,
+  differenceInCalendarDays,
   format,
   isToday,
   isYesterday,
@@ -225,4 +226,55 @@ export function advanceRecurringDate(
     case "yearly":
       return formatDateISO(addYears(current, 1));
   }
+}
+
+export interface DueDateMeta {
+  isDue: boolean;
+  isOverdue: boolean;
+  daysDiff: number;
+  label: string;
+}
+
+/**
+ * Menghitung metadata jatuh tempo jadwal transaksi berulang terhadap tanggal hari ini (ISO YYYY-MM-DD).
+ */
+export function getDueDateMeta(
+  dueDateStr: string,
+  todayISO: string
+): DueDateMeta {
+  const daysDiff = differenceInCalendarDays(
+    parseISO(dueDateStr),
+    parseISO(todayISO)
+  );
+
+  if (daysDiff < 0) {
+    return {
+      isDue: true,
+      isOverdue: true,
+      daysDiff,
+      label: `Terlambat ${Math.abs(daysDiff)} hari`,
+    };
+  }
+  if (daysDiff === 0) {
+    return {
+      isDue: true,
+      isOverdue: false,
+      daysDiff,
+      label: "Jatuh Tempo Hari Ini",
+    };
+  }
+  if (daysDiff === 1) {
+    return {
+      isDue: false,
+      isOverdue: false,
+      daysDiff,
+      label: "Besok",
+    };
+  }
+  return {
+    isDue: false,
+    isOverdue: false,
+    daysDiff,
+    label: `Dalam ${daysDiff} hari`,
+  };
 }

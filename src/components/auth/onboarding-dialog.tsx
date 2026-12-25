@@ -106,6 +106,20 @@ function validateWalletDrafts(drafts: WalletDraft[]): {
       };
     }
     seenNames.add(normalized);
+
+    const parsedBalance = parseRupiahInput(draft.balanceText);
+    if (parsedBalance < 0) {
+      return {
+        valid: false,
+        message: `Saldo awal dompet "${trimmed}" tidak boleh kurang dari Rp 0.`,
+      };
+    }
+    if (parsedBalance > 1_000_000_000_000) {
+      return {
+        valid: false,
+        message: `Saldo awal dompet "${trimmed}" melebihi batas maksimum.`,
+      };
+    }
   }
 
   return { valid: true, message: null };
@@ -128,6 +142,9 @@ export function OnboardingDialog() {
       balanceText: "",
     },
   ]);
+  const [balanceErrors, setBalanceErrors] = React.useState<
+    Record<string, string>
+  >({});
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const nextWalletCounter = React.useRef(2);
@@ -240,6 +257,12 @@ export function OnboardingDialog() {
     setWalletDrafts((prev) =>
       prev.length <= 1 ? prev : prev.filter((w) => w.tempId !== tempId)
     );
+    setBalanceErrors((prev) => {
+      if (!(tempId in prev)) return prev;
+      const next = { ...prev };
+      delete next[tempId];
+      return next;
+    });
   };
 
   const handleUpdateWalletName = (tempId: string, name: string) => {
@@ -267,12 +290,25 @@ export function OnboardingDialog() {
   };
 
   const handleUpdateWalletBalance = (tempId: string, rawValue: string) => {
+    const hasNegativeSign = rawValue.includes("-");
     const formatted = formatRupiahInput(rawValue, false);
     setWalletDrafts((prev) =>
       prev.map((w) =>
         w.tempId === tempId ? { ...w, balanceText: formatted } : w
       )
     );
+    setBalanceErrors((prev) => {
+      if (hasNegativeSign) {
+        return {
+          ...prev,
+          [tempId]: "Saldo tidak boleh kurang dari Rp 0.",
+        };
+      }
+      if (!(tempId in prev)) return prev;
+      const next = { ...prev };
+      delete next[tempId];
+      return next;
+    });
   };
 
   const handleNext = () => {
@@ -712,6 +748,7 @@ export function OnboardingDialog() {
                               inputMode="numeric"
                               value={draft.balanceText}
                               placeholder="0"
+                              aria-invalid={Boolean(balanceErrors[draft.tempId])}
                               onChange={(e) =>
                                 handleUpdateWalletBalance(
                                   draft.tempId,
@@ -721,6 +758,11 @@ export function OnboardingDialog() {
                               className="pl-9 font-mono tabular-nums bg-card dark:bg-surface-container border-outline-variant"
                             />
                           </div>
+                          {balanceErrors[draft.tempId] && (
+                            <p className="text-[11px] text-danger">
+                              {balanceErrors[draft.tempId]}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>

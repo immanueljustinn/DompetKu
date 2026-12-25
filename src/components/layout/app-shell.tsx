@@ -13,19 +13,9 @@ import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { TransactionModalProvider } from "@/components/layout/transaction-modal-context";
 import { useSidebarWidth } from "@/components/layout/use-sidebar-width";
+import { useTodayISO } from "@/components/shared/use-current-month";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { formatDateISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const emptySubscribe = () => () => { };
-
-function useTodayISO(): string | null {
-  return React.useSyncExternalStore(
-    emptySubscribe,
-    () => formatDateISO(),
-    () => null
-  );
-}
 
 function getUserInitials(
   fullName: string | null | undefined,

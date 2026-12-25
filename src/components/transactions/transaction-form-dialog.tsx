@@ -7,6 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
@@ -212,6 +213,7 @@ function TransactionFormBody({
   });
 
   const watchedType = useWatch({ control: form.control, name: "type" });
+  const watchedAmount = useWatch({ control: form.control, name: "amount" });
   const watchedWalletId = useWatch({ control: form.control, name: "wallet_id" });
   const watchedToWalletId = useWatch({
     control: form.control,
@@ -265,9 +267,48 @@ function TransactionFormBody({
     : undefined;
 
   const isTransfer = watchedType === "transfer";
+  const isOutgoing = watchedType === "expense" || isTransfer;
   const hasNoWallets = selectableWallets.length === 0;
   const cannotTransfer = isTransfer && selectableWallets.length < 2;
   const hasNoCategories = !isTransfer && selectableCategories.length === 0;
+
+  // Hitung saldo tersedia (pada mode edit, kembalikan dulu efek transaksi lama pada dompet asal)
+  const availableSourceBalance = React.useMemo(() => {
+    if (!selectedSourceWallet) return null;
+    let available = selectedSourceWallet.balance;
+
+    if (transaction) {
+      if (
+        (transaction.type === "expense" || transaction.type === "transfer") &&
+        transaction.wallet_id === selectedSourceWallet.id
+      ) {
+        available += transaction.amount;
+      } else if (
+        transaction.type === "income" &&
+        transaction.wallet_id === selectedSourceWallet.id
+      ) {
+        available -= transaction.amount;
+      } else if (
+        transaction.type === "transfer" &&
+        transaction.to_wallet_id === selectedSourceWallet.id
+      ) {
+        available -= transaction.amount;
+      }
+    }
+
+    return available;
+  }, [selectedSourceWallet, transaction]);
+
+  const projectedBalance =
+    isOutgoing &&
+    availableSourceBalance !== null &&
+    Number.isFinite(watchedAmount) &&
+    watchedAmount > 0
+      ? availableSourceBalance - watchedAmount
+      : null;
+
+  const isNegativeBalanceWarning =
+    projectedBalance !== null && projectedBalance < 0;
 
   const handleTypeSelect = (nextType: TransactionType) => {
     if (nextType === watchedType) return;
@@ -448,7 +489,24 @@ function TransactionFormBody({
 
         {/* Nominal Rupiah */}
         <div className="space-y-1.5">
-          <Label htmlFor="tx-amount">Nominal</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="tx-amount">Nominal</Label>
+            {isOutgoing && selectedSourceWallet && availableSourceBalance !== null && (
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                Saldo tersedia:{" "}
+                <span
+                  className={cn(
+                    "font-mono font-medium",
+                    availableSourceBalance < 0
+                      ? "text-danger"
+                      : "text-foreground"
+                  )}
+                >
+                  {formatRupiah(availableSourceBalance)}
+                </span>
+              </span>
+            )}
+          </div>
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-base font-semibold text-muted-foreground">
               Rp
@@ -470,6 +528,31 @@ function TransactionFormBody({
               {form.formState.errors.amount.message}
             </p>
           )}
+          {isNegativeBalanceWarning &&
+            projectedBalance !== null &&
+            selectedSourceWallet && (
+              <div
+                role="status"
+                className="rounded-xl border border-warning/35 bg-warning-container/70 px-3 py-2 text-xs text-on-warning-container flex items-start gap-2"
+              >
+                <AlertTriangle
+                  className="size-3.5 shrink-0 mt-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <p className="leading-relaxed">
+                  Nominal melebihi saldo{" "}
+                  <span className="font-semibold">
+                    {selectedSourceWallet.name}
+                  </span>
+                  . Setelah disimpan, saldo akan menjadi{" "}
+                  <span className="font-mono font-semibold tabular-nums">
+                    {formatRupiah(projectedBalance)}
+                  </span>
+                  . Anda tetap dapat menyimpan transaksi ini.
+                </p>
+              </div>
+            )}
         </div>
 
         {/* Dompet Asal / Dompet Utama */}

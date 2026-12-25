@@ -22,6 +22,7 @@ export interface ConfirmActionDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "destructive" | "warning";
+  icon?: React.ReactNode;
   isLoading?: boolean;
   onConfirm: () => void | Promise<void>;
 }
@@ -34,6 +35,7 @@ export function ConfirmActionDialog({
   confirmLabel = "Hapus",
   cancelLabel = "Batal",
   variant = "destructive",
+  icon,
   isLoading = false,
   onConfirm,
 }: ConfirmActionDialogProps) {
@@ -61,11 +63,12 @@ export function ConfirmActionDialog({
             )}
             aria-hidden="true"
           >
-            {isWarning ? (
-              <Archive className="size-5" strokeWidth={1.75} />
-            ) : (
-              <AlertTriangle className="size-5" strokeWidth={1.75} />
-            )}
+            {icon ??
+              (isWarning ? (
+                <Archive className="size-5" strokeWidth={1.75} />
+              ) : (
+                <AlertTriangle className="size-5" strokeWidth={1.75} />
+              ))}
           </span>
           <DialogHeader className="gap-1.5 text-left">
             <DialogTitle className="font-display text-lg font-semibold leading-snug text-foreground">

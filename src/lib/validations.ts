@@ -16,7 +16,7 @@ export const walletSchema = z.object({
   balance: z
     .number({ message: "Saldo harus berupa angka." })
     .int("Saldo harus bilangan bulat Rupiah.")
-    .min(-1_000_000_000_000, "Nominal saldo terlalu kecil.")
+    .min(0, "Saldo tidak boleh kurang dari Rp 0.")
     .max(1_000_000_000_000, "Nominal saldo terlalu besar."),
   color: z.string().regex(hexColorRegex, "Format warna tidak valid."),
   icon: z.string().trim().min(1, "Pilih ikon untuk dompet."),
@@ -130,7 +130,7 @@ export const recurringScheduleSchema = z.object({
     .max(250, "Catatan maksimal 250 karakter.")
     .nullable()
     .optional(),
-  is_active: z.boolean().default(true),
+  is_active: z.boolean(),
 });
 
 export type RecurringScheduleFormValues = z.infer<

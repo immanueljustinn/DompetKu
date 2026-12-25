@@ -128,9 +128,21 @@ function WalletFormBody({
   };
 
   const handleBalanceChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatRupiahInput(event.target.value, true);
+    const rawValue = event.target.value;
+    const hasNegativeSign = rawValue.includes("-");
+    const formatted = formatRupiahInput(rawValue, false);
     setBalanceText(formatted);
     const parsed = parseRupiahInput(formatted);
+
+    if (hasNegativeSign) {
+      form.setValue("balance", parsed, { shouldValidate: false });
+      form.setError("balance", {
+        type: "manual",
+        message: "Saldo tidak boleh kurang dari Rp 0.",
+      });
+      return;
+    }
+
     form.setValue("balance", parsed, { shouldValidate: true });
   };
 
@@ -260,7 +272,7 @@ function WalletFormBody({
               <Input
                 id="wallet-balance"
                 type="text"
-                inputMode="text"
+                inputMode="numeric"
                 value={balanceText}
                 onChange={handleBalanceChange}
                 placeholder="0"
