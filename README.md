@@ -2,7 +2,7 @@
 
 DompetKu is a personal finance tracker built for Indonesian Rupiah (IDR). You can try it immediately in Demo Mode with sample data stored in your browser, or sign in with Google to sync personal records to a Supabase PostgreSQL database.
 
-Live demo: `[pending Vercel deployment]`
+Live demo: https://dompetku-tinzz.vercel.app
 
 ## How end users access the app
 
