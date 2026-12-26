@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useThemeTransition } from "@/components/shared/use-theme-transition";
 import {
   Check,
+  CheckCircle2,
   Cloud,
   Database,
+  Download,
   FileJson,
   FileSpreadsheet,
   Globe,
@@ -18,6 +20,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Sun,
 } from "lucide-react";
@@ -28,6 +31,7 @@ import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import { GoogleSignInButton } from "@/components/auth/auth-buttons";
 import { useFinance } from "@/components/providers/finance-provider";
 import { useLanguage } from "@/components/providers/language-provider";
+import { usePwaInstall } from "@/components/providers/pwa-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -110,6 +114,23 @@ export function SettingsView() {
 
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = React.useState(false);
+
+  const {
+    canInstall,
+    isInstalled,
+    isIos,
+    isInstalling,
+    promptInstall,
+  } = usePwaInstall();
+
+  const handleInstallApp = async () => {
+    const outcome = await promptInstall();
+    if (outcome === "accepted") {
+      toast.success(s.appInstallSuccessToast);
+    } else if (outcome === "dismissed") {
+      toast.info(s.appInstallDismissedToast);
+    }
+  };
 
   const themeOptions = React.useMemo<
     {
@@ -598,7 +619,107 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* 4. Kartu Pengelolaan Data */}
+      {/* 4. Kartu Unduh / Pasang Aplikasi (PWA) */}
+      <section
+        aria-labelledby="settings-app-install-heading"
+        className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4"
+      >
+        <div className="flex items-start gap-3">
+          <span className="size-9 rounded-full bg-surface-container text-primary inline-flex items-center justify-center shrink-0 mt-0.5">
+            <Smartphone className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              <h2
+                id="settings-app-install-heading"
+                className="font-sans text-base sm:text-lg font-semibold text-foreground"
+              >
+                {s.appInstallHeading}
+              </h2>
+
+              {mounted && isInstalled && (
+                <Badge className="rounded-full bg-income-container text-on-income-container border-0 gap-1 shrink-0 whitespace-nowrap">
+                  <CheckCircle2
+                    className="size-3 shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span>{s.appInstallBadgeInstalled}</span>
+                </Badge>
+              )}
+              {mounted && !isInstalled && canInstall && (
+                <Badge className="rounded-full bg-secondary-container text-on-secondary-container border-0 gap-1.5 shrink-0 whitespace-nowrap">
+                  <span
+                    className="size-1.5 rounded-full bg-current shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{s.appInstallBadgeReady}</span>
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+              {s.appInstallSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-outline-variant/80 bg-surface-container-low/70 dark:bg-surface-container/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {mounted && isInstalled ? (
+            <div className="flex items-start gap-2.5 min-w-0">
+              <CheckCircle2
+                className="size-5 text-secondary shrink-0 mt-0.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">
+                  {s.appInstallInstalledTitle}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  {s.appInstallInstalledDesc}
+                </p>
+              </div>
+            </div>
+          ) : mounted && canInstall ? (
+            <>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">
+                  {s.appInstallReadyTitle}
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  {s.appInstallReadyDesc}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => void handleInstallApp()}
+                disabled={isInstalling}
+                className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 cursor-pointer"
+              >
+                {isInstalling ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>
+                  {isInstalling ? s.appInstallInstalling : s.appInstallAction}
+                </span>
+              </Button>
+            </>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {s.appInstallReadyTitle}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                {mounted && isIos ? s.appInstallIosGuide : s.appInstallManualGuide}
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Kartu Pengelolaan Data */}
       <section
         aria-labelledby="settings-data-heading"
         className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4"

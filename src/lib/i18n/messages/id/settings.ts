@@ -35,6 +35,25 @@ export const idSettings = {
   themeToastLight: "Tema Terang diaktifkan",
   themeToastDark: "Tema Gelap diaktifkan",
   themeToastSystem: "Tema mengikuti pengaturan sistem",
+  appInstallHeading: "Aplikasi Perangkat (PWA)",
+  appInstallSubtitle:
+    "Pasang DompetKu di layar utama Android atau perangkat Anda agar dapat dibuka layar penuh layaknya aplikasi native.",
+  appInstallBadgeInstalled: "Terpasang",
+  appInstallBadgeReady: "Siap Dipasang",
+  appInstallReadyTitle: "Pasang DompetKu di Perangkat Ini",
+  appInstallReadyDesc:
+    "Akses lebih cepat tanpa bilah alamat browser dan selalu sinkron otomatis dengan versi terbaru.",
+  appInstallAction: "Unduh Aplikasi",
+  appInstallInstalling: "Memasang...",
+  appInstallInstalledTitle: "DompetKu Sudah Terpasang",
+  appInstallInstalledDesc:
+    "Anda sedang membuka DompetKu dalam mode aplikasi layar penuh di perangkat ini.",
+  appInstallIosGuide:
+    "Di Safari iPhone/iPad: ketuk tombol Bagikan (Share), lalu pilih \"Tambahkan ke Layar Utama\" (Add to Home Screen).",
+  appInstallManualGuide:
+    "Buka menu browser (ikon ⋮ di pojok kanan atas), lalu pilih \"Instal aplikasi\" atau \"Tambahkan ke layar utama\". Pastikan situs dibuka melalui HTTPS (mis. Chrome Android).",
+  appInstallSuccessToast: "DompetKu sedang dipasang ke perangkat Anda.",
+  appInstallDismissedToast: "Pemasangan aplikasi dibatalkan.",
   dataHeading: "Pengelolaan Data",
   dataDemoSubtitle:
     "Ringkasan data contoh lokal yang tersimpan di browser saat ini.",

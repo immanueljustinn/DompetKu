@@ -38,6 +38,25 @@ export const enSettings: DeepString<typeof idSettings> = {
   themeToastLight: "Light theme enabled",
   themeToastDark: "Dark theme enabled",
   themeToastSystem: "Theme set to follow system",
+  appInstallHeading: "Device App (PWA)",
+  appInstallSubtitle:
+    "Install DompetKu on your Android or device home screen to launch it full-screen like a native app.",
+  appInstallBadgeInstalled: "Installed",
+  appInstallBadgeReady: "Ready to Install",
+  appInstallReadyTitle: "Install DompetKu on This Device",
+  appInstallReadyDesc:
+    "Faster access without the browser address bar, always up to date automatically.",
+  appInstallAction: "Download App",
+  appInstallInstalling: "Installing...",
+  appInstallInstalledTitle: "DompetKu Is Installed",
+  appInstallInstalledDesc:
+    "You are currently running DompetKu in full-screen app mode on this device.",
+  appInstallIosGuide:
+    "On iPhone/iPad Safari: tap the Share button, then choose \"Add to Home Screen\".",
+  appInstallManualGuide:
+    "Open your browser menu (⋮ icon in the top-right), then select \"Install app\" or \"Add to Home screen\". Make sure the site is opened over HTTPS (e.g. Chrome on Android).",
+  appInstallSuccessToast: "Installing DompetKu to your device.",
+  appInstallDismissedToast: "App installation was cancelled.",
   dataHeading: "Data Management",
   dataDemoSubtitle:
     "Summary of local sample data currently stored in your browser.",
