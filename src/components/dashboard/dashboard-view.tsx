@@ -771,7 +771,7 @@ export function DashboardView() {
           {dueSchedules.length > 2 && (
             <Link
               href="/recurring"
-              className="md:hidden text-xs font-semibold text-primary hover:underline self-start"
+              className="md:hidden inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors shrink-0 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {interpolate(d.seeAllDue, { count: dueSchedules.length })}
             </Link>

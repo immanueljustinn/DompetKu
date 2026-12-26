@@ -156,9 +156,9 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
     - [x] **[R-15] Perjelas CTA & kata ajakan generik:** `"explore"` pada `landing.ctaDesc` diubah menjadi `"test"`; label `"Coba Mode Demo"` / `"Try Demo Mode"` dipertahankan agar konsisten dengan banner dan dokumentasi.
     - [x] **[R-16] Pertajam headline generik & kurangi klaim subjektif berulang (ID & EN):** headline diubah menjadi `"Catat Keuangan Harian, Kendalikan Anggaran."` / `"Track Daily Spending, Stay on Budget."`, serta klaim subjektif `"calm"`/`"tenang"` dihapus dari `login.*` dan `landing.*`.
     - [x] **[R-16] Ganti kata sifat kosong `"securely"` / `"aman"` dengan konteks konkret:** `login.footerRight` dan `landing.ctaDesc` diperbarui dengan konteks nyata (`Supabase Auth` + `RLS` per akun).
-- [ ] **9.3** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
-- [ ] **9.4** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
-- [ ] **9.5** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).
+- [x] **9.3** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
+- [x] **9.4** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
+- [x] **9.5** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).
 
 **Kriteria Selesai:** Aplikasi siap di-push ke GitHub dan di-deploy ke Vercel sebagai portfolio.
 

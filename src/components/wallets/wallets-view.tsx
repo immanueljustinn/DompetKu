@@ -586,7 +586,7 @@ export function WalletsView() {
                     <footer className="pt-3 border-t border-outline-variant/70 flex items-center justify-between gap-2">
                       <Link
                         href={`/transactions?walletId=${encodeURIComponent(wallet.id)}`}
-                        className="text-xs sm:text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                        className="inline-flex items-center rounded-full px-3.5 py-1.5 -ml-3.5 text-xs sm:text-sm font-semibold text-primary hover:bg-surface-container-high transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         {w.viewHistory}
                       </Link>
