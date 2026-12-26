@@ -10,8 +10,18 @@ import {
   parseISO,
   subMonths,
 } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { enUS, id as idLocale } from "date-fns/locale";
+import {
+  DEFAULT_LOCALE,
+  getMessages,
+  interpolate,
+  type Locale,
+} from "@/lib/i18n";
 import type { RecurringFrequency } from "@/types/finance";
+
+function getDateFnsLocale(locale: Locale) {
+  return locale === "en" ? enUS : idLocale;
+}
 
 const idrIntegerFormatter = new Intl.NumberFormat("id-ID", {
   maximumFractionDigits: 0,
@@ -21,16 +31,18 @@ const idrIntegerFormatter = new Intl.NumberFormat("id-ID", {
 export interface FormatRupiahOptions {
   showSign?: boolean;
   compact?: boolean;
+  locale?: Locale;
 }
 
 /**
  * Memformat angka bilangan bulat ke mata uang Rupiah (id-ID), mis. "Rp 1.250.000".
+ * Mode compact: "rb/jt/M" (id) atau "K/M/B" (en).
  */
 export function formatRupiah(
   amount: number,
   options: FormatRupiahOptions = {}
 ): string {
-  const { showSign = false, compact = false } = options;
+  const { showSign = false, compact = false, locale = DEFAULT_LOCALE } = options;
   const safeAmount = Number.isFinite(amount) ? Math.round(amount) : 0;
   const isNegative = safeAmount < 0;
   const absAmount = Math.abs(safeAmount);
@@ -42,23 +54,42 @@ export function formatRupiah(
       : "";
 
   if (compact) {
-    if (absAmount >= 1_000_000_000) {
-      const value = (absAmount / 1_000_000_000)
-        .toFixed(1)
-        .replace(/\.0$/, "")
-        .replace(".", ",");
-      return `${signPrefix}Rp ${value} M`;
-    }
-    if (absAmount >= 1_000_000) {
-      const value = (absAmount / 1_000_000)
-        .toFixed(1)
-        .replace(/\.0$/, "")
-        .replace(".", ",");
-      return `${signPrefix}Rp ${value} jt`;
-    }
-    if (absAmount >= 1_000) {
-      const value = Math.round(absAmount / 1_000);
-      return `${signPrefix}Rp ${idrIntegerFormatter.format(value)} rb`;
+    if (locale === "en") {
+      if (absAmount >= 1_000_000_000) {
+        const value = (absAmount / 1_000_000_000)
+          .toFixed(1)
+          .replace(/\.0$/, "");
+        return `${signPrefix}Rp ${value}B`;
+      }
+      if (absAmount >= 1_000_000) {
+        const value = (absAmount / 1_000_000)
+          .toFixed(1)
+          .replace(/\.0$/, "");
+        return `${signPrefix}Rp ${value}M`;
+      }
+      if (absAmount >= 1_000) {
+        const value = Math.round(absAmount / 1_000);
+        return `${signPrefix}Rp ${value}K`;
+      }
+    } else {
+      if (absAmount >= 1_000_000_000) {
+        const value = (absAmount / 1_000_000_000)
+          .toFixed(1)
+          .replace(/\.0$/, "")
+          .replace(".", ",");
+        return `${signPrefix}Rp ${value} M`;
+      }
+      if (absAmount >= 1_000_000) {
+        const value = (absAmount / 1_000_000)
+          .toFixed(1)
+          .replace(/\.0$/, "")
+          .replace(".", ",");
+        return `${signPrefix}Rp ${value} jt`;
+      }
+      if (absAmount >= 1_000) {
+        const value = Math.round(absAmount / 1_000);
+        return `${signPrefix}Rp ${idrIntegerFormatter.format(value)} rb`;
+      }
     }
   }
 
@@ -171,41 +202,65 @@ export function getRecentMonthKeys(
 }
 
 /**
- * Format label bulan lengkap dalam Bahasa Indonesia: "Desember 2026".
+ * Format label bulan lengkap: "Desember 2026" (id) atau "December 2026" (en).
  */
-export function formatMonthLabel(monthKey: string): string {
-  return format(parseMonthKey(monthKey), "MMMM yyyy", { locale: idLocale });
+export function formatMonthLabel(
+  monthKey: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  return format(parseMonthKey(monthKey), "MMMM yyyy", {
+    locale: getDateFnsLocale(locale),
+  });
 }
 
 /**
- * Format label bulan singkat untuk sumbu grafik: "Des 26".
+ * Format label bulan singkat untuk sumbu grafik: "Des 26" (id) atau "Dec 26" (en).
  */
-export function formatShortMonthLabel(monthKey: string): string {
-  return format(parseMonthKey(monthKey), "MMM yy", { locale: idLocale });
+export function formatShortMonthLabel(
+  monthKey: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  return format(parseMonthKey(monthKey), "MMM yy", {
+    locale: getDateFnsLocale(locale),
+  });
 }
 
 /**
- * Format tanggal panjang: "24 Desember 2026".
+ * Format tanggal panjang: "24 Desember 2026" (id) atau "24 December 2026" (en).
  */
-export function formatDateLong(dateStr: string): string {
-  return format(parseISO(dateStr), "d MMMM yyyy", { locale: idLocale });
+export function formatDateLong(
+  dateStr: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  return format(parseISO(dateStr), "d MMMM yyyy", {
+    locale: getDateFnsLocale(locale),
+  });
 }
 
 /**
- * Format tanggal singkat: "24 Des 2026".
+ * Format tanggal singkat: "24 Des 2026" (id) atau "24 Dec 2026" (en).
  */
-export function formatDateShort(dateStr: string): string {
-  return format(parseISO(dateStr), "d MMM yyyy", { locale: idLocale });
+export function formatDateShort(
+  dateStr: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  return format(parseISO(dateStr), "d MMM yyyy", {
+    locale: getDateFnsLocale(locale),
+  });
 }
 
 /**
- * Format grup tanggal relatif sesuai DESIGN.md: "Hari Ini", "Kemarin", atau "20 Des 2026".
+ * Format grup tanggal relatif: "Hari Ini"/"Today", "Kemarin"/"Yesterday", atau "20 Des 2026".
  */
-export function formatRelativeDateGroup(dateStr: string): string {
+export function formatRelativeDateGroup(
+  dateStr: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
   const date = parseISO(dateStr);
-  if (isToday(date)) return "Hari Ini";
-  if (isYesterday(date)) return "Kemarin";
-  return format(date, "d MMM yyyy", { locale: idLocale });
+  const { date: dateMessages } = getMessages(locale);
+  if (isToday(date)) return dateMessages.today;
+  if (isYesterday(date)) return dateMessages.yesterday;
+  return format(date, "d MMM yyyy", { locale: getDateFnsLocale(locale) });
 }
 
 /**
@@ -240,8 +295,10 @@ export interface DueDateMeta {
  */
 export function getDueDateMeta(
   dueDateStr: string,
-  todayISO: string
+  todayISO: string,
+  locale: Locale = DEFAULT_LOCALE
 ): DueDateMeta {
+  const { date: dateMessages } = getMessages(locale);
   const daysDiff = differenceInCalendarDays(
     parseISO(dueDateStr),
     parseISO(todayISO)
@@ -252,7 +309,9 @@ export function getDueDateMeta(
       isDue: true,
       isOverdue: true,
       daysDiff,
-      label: `Terlambat ${Math.abs(daysDiff)} hari`,
+      label: interpolate(dateMessages.overdueDays, {
+        days: Math.abs(daysDiff),
+      }),
     };
   }
   if (daysDiff === 0) {
@@ -260,7 +319,7 @@ export function getDueDateMeta(
       isDue: true,
       isOverdue: false,
       daysDiff,
-      label: "Jatuh Tempo Hari Ini",
+      label: dateMessages.dueToday,
     };
   }
   if (daysDiff === 1) {
@@ -268,13 +327,13 @@ export function getDueDateMeta(
       isDue: false,
       isOverdue: false,
       daysDiff,
-      label: "Besok",
+      label: dateMessages.tomorrow,
     };
   }
   return {
     isDue: false,
     isOverdue: false,
     daysDiff,
-    label: `Dalam ${daysDiff} hari`,
+    label: interpolate(dateMessages.inDays, { days: daysDiff }),
   };
 }

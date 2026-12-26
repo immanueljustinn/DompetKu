@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { WalletsView } from "@/components/wallets/wallets-view";
 
 export const metadata: Metadata = {
-  title: "Dompet — DompetKu",
+  title: "Dompet",
   description:
     "Kelola saldo tunai, rekening bank, dan e-wallet beserta transfer cepat antar dompet.",
 };

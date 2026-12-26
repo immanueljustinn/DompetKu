@@ -13,7 +13,9 @@ import {
   Wallet,
 } from "lucide-react";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { LanguageToggle } from "@/components/shared/language-toggle";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { useLanguage } from "@/components/providers/language-provider";
 import {
   DemoModeButton,
   GoogleSignInButton,
@@ -24,19 +26,19 @@ interface LoginViewProps {
   errorCode?: string;
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  missing_code:
-    "Kode autentikasi Google tidak ditemukan. Silakan coba masuk kembali.",
-  auth_callback_failed:
-    "Proses masuk dengan Google gagal atau dibatalkan. Silakan coba lagi atau gunakan Mode Demo.",
-};
-
 export function LoginView({
   nextPath = "/dashboard",
   errorCode,
 }: LoginViewProps) {
+  const { messages } = useLanguage();
+  const l = messages.login;
+
   const errorMessage = errorCode
-    ? ERROR_MESSAGES[errorCode] ?? "Terjadi kendala saat masuk. Silakan coba lagi."
+    ? errorCode === "missing_code"
+      ? l.errorMissingCode
+      : errorCode === "auth_callback_failed"
+        ? l.errorCallbackFailed
+        : l.errorGeneric
     : null;
 
   const scopeRef = React.useRef<HTMLDivElement>(null);
@@ -91,10 +93,10 @@ export function LoginView({
             className="inline-flex lg:hidden items-center gap-1.5 text-muted-foreground hover:text-foreground min-h-10 px-2 -ml-2 text-sm font-semibold transition-colors rounded-lg"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Beranda</span>
+            <span>{l.homeShort}</span>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
               href="/"
               className="hidden lg:inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-surface-container transition-colors"
@@ -104,8 +106,9 @@ export function LoginView({
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>Kembali ke Beranda</span>
+              <span>{l.backToHome}</span>
             </Link>
+            <LanguageToggle size="sm" />
             <ThemeToggle size="sm" />
           </div>
         </div>
@@ -115,16 +118,15 @@ export function LoginView({
       <main className="max-w-6xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
         {/* Left Editorial & Snapshot Column (Desktop Only, sesuai Stitch) */}
         <section
-          aria-label="Ringkasan nilai DompetKu"
+          aria-label={l.editorialAria}
           className="hidden lg:flex lg:col-span-6 flex-col gap-6 pr-6"
         >
           <div data-hero-item="editorial" className="flex flex-col gap-2">
             <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-foreground text-balance">
-              Keuangan Rapi, Tanpa Rumit.
+              {l.headline}
             </h1>
             <p className="text-base text-muted-foreground max-w-prose text-pretty">
-              Catat pemasukan, pengeluaran, dan anggaran bulanan dalam satu
-              tempat.
+              {l.subheadline}
             </p>
           </div>
 
@@ -136,7 +138,7 @@ export function LoginView({
             <div className="flex items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-medium text-muted-foreground">
-                  Contoh Saldo Demo
+                  {l.sampleBalanceLabel}
                 </span>
                 <p
                   data-login-countup
@@ -152,33 +154,33 @@ export function LoginView({
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span>+Rp 5,08jt</span>
+                <span>{l.sampleDelta}</span>
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-3 pt-3 border-t border-outline-variant">
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Dompet
+                  {l.featureWalletsLabel}
                 </span>
                 <span className="text-sm font-semibold text-foreground">
-                  Tunai, Bank, E-Wallet
+                  {l.featureWalletsValue}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Anggaran
+                  {l.featureBudgetsLabel}
                 </span>
                 <span className="text-sm font-semibold text-foreground">
-                  Batas Bulanan
+                  {l.featureBudgetsValue}
                 </span>
               </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Jadwal
+                  {l.featureRecurringLabel}
                 </span>
                 <span className="text-sm font-semibold text-foreground">
-                  Pengingat Rutin
+                  {l.featureRecurringValue}
                 </span>
               </div>
             </div>
@@ -187,7 +189,7 @@ export function LoginView({
 
         {/* Auth Card Column (Centered on Mobile, Right-aligned on Desktop) */}
         <section
-          aria-label="Pilihan masuk akun"
+          aria-label={l.authSectionAria}
           className="col-span-1 lg:col-span-6 flex justify-center lg:justify-end"
         >
           <div
@@ -204,16 +206,11 @@ export function LoginView({
                 />
               </span>
               <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground">
-                Masuk ke DompetKu
+                {l.cardTitle}
               </h2>
               <p className="text-sm text-muted-foreground text-pretty">
-                <span className="hidden lg:inline">
-                  Sinkronkan dengan Google atau coba Mode Demo langsung.
-                </span>
-                <span className="lg:hidden">
-                  Sinkronkan keuangan Anda dengan Google, atau langsung coba
-                  Mode Demo tanpa akun.
-                </span>
+                <span className="hidden lg:inline">{l.cardSubtitleDesktop}</span>
+                <span className="lg:hidden">{l.cardSubtitleMobile}</span>
               </p>
             </div>
 
@@ -243,7 +240,7 @@ export function LoginView({
               <div className="flex items-center gap-3 py-0.5">
                 <span className="flex-1 h-px bg-outline-variant" />
                 <span className="text-xs font-medium text-muted-foreground">
-                  atau
+                  {l.orDivider}
                 </span>
                 <span className="flex-1 h-px bg-outline-variant" />
               </div>
@@ -267,17 +264,13 @@ export function LoginView({
               />
               <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-semibold text-foreground lg:hidden">
-                  Tanpa perlu daftar
+                  {l.demoBoxTitleMobile}
                 </span>
                 <p className="text-xs font-medium text-muted-foreground text-pretty">
                   <span className="hidden lg:inline">
-                    Mode Demo berjalan lokal di browser dan bisa direset kapan
-                    saja.
+                    {l.demoBoxDescDesktop}
                   </span>
-                  <span className="lg:hidden">
-                    Mode Demo berjalan lokal di browser dengan data contoh siap
-                    pakai.
-                  </span>
+                  <span className="lg:hidden">{l.demoBoxDescMobile}</span>
                 </p>
               </div>
             </div>
@@ -289,10 +282,10 @@ export function LoginView({
       <footer className="border-t border-outline-variant/80 py-6">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between gap-2 text-center">
           <p className="text-xs font-medium text-muted-foreground">
-            DompetKu &bull; Pelacak Keuangan Pribadi (IDR) &bull; Dibuat oleh tinzz
+            {l.footerLeft}
           </p>
           <p className="hidden lg:block text-xs font-medium text-muted-foreground">
-            Tersinkronisasi aman dengan Supabase Auth
+            {l.footerRight}
           </p>
         </div>
       </footer>

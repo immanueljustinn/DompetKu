@@ -27,8 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useLanguage } from "@/components/providers/language-provider";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { formatDateLong, formatRupiah } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   Category,
@@ -63,6 +65,8 @@ export function TransactionDetailDialog({
   onEdit,
   onDelete,
 }: TransactionDetailDialogProps) {
+  const { locale, messages } = useLanguage();
+  const t = messages.transactions;
   const { formatAmount, isHidden } = useFormatRupiah();
   const [peekTxId, setPeekTxId] = React.useState<string | null>(null);
 
@@ -79,8 +83,8 @@ export function TransactionDetailDialog({
           className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6"
         >
           <DialogHeader>
-            <DialogTitle>Detail Transaksi</DialogTitle>
-            <DialogDescription>Data transaksi tidak tersedia.</DialogDescription>
+            <DialogTitle>{t.detailTitle}</DialogTitle>
+            <DialogDescription>{t.detailUnavailable}</DialogDescription>
           </DialogHeader>
         </DialogContent>
       </Dialog>
@@ -101,15 +105,11 @@ export function TransactionDetailDialog({
     ? recurringMap?.get(transaction.recurring_id)
     : undefined;
 
-  const typeLabel = isTransfer
-    ? "Transfer"
-    : isIncome
-      ? "Pemasukan"
-      : "Pengeluaran";
+  const typeLabel = messages.enums.transactionType[transaction.type];
 
   const headingTitle = isTransfer
-    ? "Transfer Antar Dompet"
-    : category?.name ?? "Tanpa Kategori";
+    ? t.transferTitle
+    : category?.name ?? messages.common.uncategorized;
 
   const isPeeking = isHidden && peekTxId === transaction.id;
 
@@ -192,7 +192,7 @@ export function TransactionDetailDialog({
                     className="rounded-full text-[11px] font-medium gap-1"
                   >
                     <Repeat className="size-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Jadwal Rutin</span>
+                    <span>{messages.nav.recurring.label}</span>
                   </Badge>
                 )}
               </div>
@@ -204,7 +204,10 @@ export function TransactionDetailDialog({
           </div>
 
           <DialogDescription className="sr-only">
-            Rincian informasi transaksi {headingTitle} sebesar {formattedAmount}.
+            {interpolate(t.detailSrDesc, {
+              title: headingTitle,
+              amount: formattedAmount,
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -213,7 +216,7 @@ export function TransactionDetailDialog({
           <button
             type="button"
             aria-pressed={isPeeking}
-            aria-label="Tahan untuk mengintip nominal transaksi"
+            aria-label={t.peekAria}
             onPointerDown={() => setPeekTxId(transaction.id)}
             onPointerUp={() => setPeekTxId(null)}
             onPointerLeave={() => setPeekTxId(null)}
@@ -235,18 +238,18 @@ export function TransactionDetailDialog({
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Nominal
+                {t.amountLabel}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 {isPeeking ? (
                   <>
                     <EyeOff className="size-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Lepas untuk sembunyikan</span>
+                    <span>{t.releaseToHide}</span>
                   </>
                 ) : (
                   <>
                     <Eye className="size-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Tahan untuk intip</span>
+                    <span>{t.holdToPeek}</span>
                   </>
                 )}
               </span>
@@ -267,7 +270,7 @@ export function TransactionDetailDialog({
         ) : (
           <div className="rounded-xl border border-outline-variant/80 bg-surface-container-low dark:bg-surface-container px-4 py-3.5 flex flex-col gap-0.5">
             <span className="text-xs font-medium text-muted-foreground">
-              Nominal
+              {t.amountLabel}
             </span>
             <p
               className={cn(
@@ -290,10 +293,10 @@ export function TransactionDetailDialog({
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <dt className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground shrink-0">
               <Calendar className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tanggal</span>
+              <span>{t.dateLabel}</span>
             </dt>
             <dd className="font-medium text-foreground text-right">
-              {formatDateLong(transaction.date)}
+              {formatDateLong(transaction.date, locale)}
             </dd>
           </div>
 
@@ -301,14 +304,14 @@ export function TransactionDetailDialog({
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <dt className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground shrink-0">
               <WalletIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>{isTransfer ? "Alur Dompet" : "Dompet"}</span>
+              <span>{isTransfer ? t.walletFlowLabel : t.walletLabel}</span>
             </dt>
             <dd className="font-medium text-foreground text-right min-w-0">
               {isTransfer ? (
                 <span className="inline-flex flex-wrap items-center justify-end gap-1.5 text-tertiary">
-                  <span>{sourceWallet?.name ?? "Dompet Asal"}</span>
+                  <span>{sourceWallet?.name ?? t.sourceWalletFallback}</span>
                   <ArrowRight className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                  <span>{targetWallet?.name ?? "Dompet Tujuan"}</span>
+                  <span>{targetWallet?.name ?? t.targetWalletFallback}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center justify-end gap-2">
@@ -317,8 +320,8 @@ export function TransactionDetailDialog({
                     style={{ backgroundColor: sourceWallet?.color ?? "#8B716C" }}
                   />
                   <span className="truncate">
-                    {sourceWallet?.name ?? "Dompet"}
-                    {sourceWallet?.is_archived ? " (Arsip)" : ""}
+                    {sourceWallet?.name ?? t.walletFallback}
+                    {sourceWallet?.is_archived ? t.archivedSuffix : ""}
                   </span>
                 </span>
               )}
@@ -330,7 +333,7 @@ export function TransactionDetailDialog({
             <div className="px-4 py-3 flex items-center justify-between gap-4">
               <dt className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground shrink-0">
                 <Tag className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Kategori</span>
+                <span>{t.categoryLabel}</span>
               </dt>
               <dd className="font-medium text-foreground text-right min-w-0">
                 <span className="inline-flex items-center justify-end gap-2">
@@ -339,8 +342,8 @@ export function TransactionDetailDialog({
                     style={{ backgroundColor: category?.color ?? "#6E655F" }}
                   />
                   <span className="truncate">
-                    {category?.name ?? "Tanpa Kategori"}
-                    {category?.is_archived ? " (Arsip)" : ""}
+                    {category?.name ?? messages.common.uncategorized}
+                    {category?.is_archived ? t.archivedSuffix : ""}
                   </span>
                 </span>
               </dd>
@@ -352,10 +355,10 @@ export function TransactionDetailDialog({
             <div className="px-4 py-3 flex items-center justify-between gap-4">
               <dt className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground shrink-0">
                 <Repeat className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Sumber Jadwal</span>
+                <span>{t.scheduleSourceLabel}</span>
               </dt>
               <dd className="font-medium text-foreground text-right truncate">
-                {recurring?.title ?? "Transaksi berulang"}
+                {recurring?.title ?? t.recurringFallback}
               </dd>
             </div>
           )}
@@ -364,7 +367,7 @@ export function TransactionDetailDialog({
           <div className="px-4 py-3 flex flex-col gap-1">
             <dt className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <FileText className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Catatan</span>
+              <span>{t.noteLabel}</span>
             </dt>
             <dd
               className={cn(
@@ -374,7 +377,7 @@ export function TransactionDetailDialog({
                   : "text-muted-foreground italic"
               )}
             >
-              {transaction.note?.trim() || "Tidak ada catatan"}
+              {transaction.note?.trim() || t.noNoteText}
             </dd>
           </div>
         </dl>
@@ -393,7 +396,7 @@ export function TransactionDetailDialog({
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span>Edit</span>
+                <span>{messages.common.edit}</span>
               </Button>
             )}
             {onDelete && (
@@ -408,7 +411,7 @@ export function TransactionDetailDialog({
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span>Hapus</span>
+                <span>{messages.common.delete}</span>
               </Button>
             )}
           </div>

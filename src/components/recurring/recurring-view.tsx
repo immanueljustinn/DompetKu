@@ -39,17 +39,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { RecurringFormDialog } from "@/components/recurring/recurring-form-dialog";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useTodayISO } from "@/components/shared/use-current-month";
-import { RECURRING_FREQUENCY_LABELS } from "@/lib/constants";
 import {
   advanceRecurringDate,
   formatDateShort,
   formatRupiah as formatRupiahRaw,
   getDueDateMeta,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   Category,
@@ -61,24 +62,13 @@ import type {
 type StatusFilter = "all" | "active" | "inactive";
 type TypeFilter = "all" | CategoryType;
 
-const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "Semua" },
-  { value: "active", label: "Aktif" },
-  { value: "inactive", label: "Nonaktif" },
-];
-
-const TYPE_FILTER_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "Semua Tipe" },
-  { value: "expense", label: "Pengeluaran" },
-  { value: "income", label: "Pemasukan" },
-];
-
 export function RecurringSkeleton() {
+  const { messages } = useLanguage();
   return (
     <div
       className="flex flex-col gap-6"
       aria-busy="true"
-      aria-label="Memuat jadwal transaksi berulang"
+      aria-label={messages.recurring.loadingAria}
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         <Skeleton className="h-24 w-full rounded-2xl" />
@@ -106,6 +96,30 @@ export function RecurringView() {
 
   const todayISO = useTodayISO();
   const { formatAmount: formatRupiah } = useFormatRupiah();
+  const { locale, messages } = useLanguage();
+  const r = messages.recurring;
+
+  const statusFilterOptions = React.useMemo<
+    { value: StatusFilter; label: string }[]
+  >(
+    () => [
+      { value: "all", label: messages.common.all },
+      { value: "active", label: messages.common.active },
+      { value: "inactive", label: messages.common.inactive },
+    ],
+    [messages.common]
+  );
+
+  const typeFilterOptions = React.useMemo<
+    { value: TypeFilter; label: string }[]
+  >(
+    () => [
+      { value: "all", label: r.allTypes },
+      { value: "expense", label: messages.enums.categoryType.expense },
+      { value: "income", label: messages.enums.categoryType.income },
+    ],
+    [r.allTypes, messages.enums.categoryType]
+  );
 
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = React.useState<TypeFilter>("all");
@@ -114,9 +128,9 @@ export function RecurringView() {
   const activeFilterCount =
     (statusFilter !== "all" ? 1 : 0) + (typeFilter !== "all" ? 1 : 0);
   const activeStatusLabel =
-    STATUS_FILTER_OPTIONS.find((opt) => opt.value === statusFilter)?.label ?? "";
+    statusFilterOptions.find((opt) => opt.value === statusFilter)?.label ?? "";
   const activeTypeLabel =
-    TYPE_FILTER_OPTIONS.find((opt) => opt.value === typeFilter)?.label ?? "";
+    typeFilterOptions.find((opt) => opt.value === typeFilter)?.label ?? "";
 
   const handleResetFilters = () => {
     setStatusFilter("all");
@@ -218,22 +232,28 @@ export function RecurringView() {
     try {
       const { schedule: updated } = await confirmRecurringSchedule(schedule.id);
       if (willGoNegative && wallet) {
-        toast.warning(`"${schedule.title}" dicatat dengan saldo minus.`, {
-          description: `Saldo ${wallet.name} menjadi ${formatRupiah(
-            wallet.balance - schedule.amount
-          )}. Jadwal berikutnya: ${formatDateShort(updated.next_due_date)}.`,
-        });
+        toast.warning(
+          interpolate(r.toastNegativeTitle, { title: schedule.title }),
+          {
+            description: interpolate(r.toastNegativeDesc, {
+              wallet: wallet.name,
+              balance: formatRupiah(wallet.balance - schedule.amount),
+              date: formatDateShort(updated.next_due_date, locale),
+            }),
+          }
+        );
       } else {
-        toast.success(`"${schedule.title}" berhasil dicatat.`, {
-          description: `Jadwal berikutnya: ${formatDateShort(updated.next_due_date)}.`,
-        });
+        toast.success(
+          interpolate(r.toastConfirmedTitle, { title: schedule.title }),
+          {
+            description: interpolate(r.toastNextDueDesc, {
+              date: formatDateShort(updated.next_due_date, locale),
+            }),
+          }
+        );
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Gagal mengonfirmasi jadwal rutin."
-      );
+      toast.error(err instanceof Error ? err.message : r.toastConfirmError);
     } finally {
       setActionBusy(null);
     }
@@ -245,14 +265,17 @@ export function RecurringView() {
     setActionBusy({ id: schedule.id, kind: "skip" });
     try {
       const updated = await skipRecurringSchedule(schedule.id);
-      toast.success(`Siklus "${schedule.title}" dilewati.`, {
-        description: `Jadwal berikutnya: ${formatDateShort(updated.next_due_date)}.`,
-      });
+      toast.success(
+        interpolate(r.toastSkippedTitle, { title: schedule.title }),
+        {
+          description: interpolate(r.toastNextDueDesc, {
+            date: formatDateShort(updated.next_due_date, locale),
+          }),
+        }
+      );
       setConfirmSkipItem(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal melewati siklus jadwal."
-      );
+      toast.error(err instanceof Error ? err.message : r.toastSkipError);
     } finally {
       setActionBusy(null);
     }
@@ -267,14 +290,12 @@ export function RecurringView() {
     try {
       await updateRecurringSchedule(schedule.id, { is_active: nextActive });
       toast.success(
-        nextActive
-          ? `Jadwal "${schedule.title}" diaktifkan.`
-          : `Jadwal "${schedule.title}" dinonaktifkan.`
+        interpolate(nextActive ? r.toastActivated : r.toastDeactivated, {
+          title: schedule.title,
+        })
       );
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal mengubah status jadwal."
-      );
+      toast.error(err instanceof Error ? err.message : r.toastToggleError);
     } finally {
       setActionBusy(null);
     }
@@ -285,12 +306,12 @@ export function RecurringView() {
     setIsDeleting(true);
     try {
       await deleteRecurringSchedule(confirmDeleteItem.id);
-      toast.success(`Jadwal "${confirmDeleteItem.title}" berhasil dihapus.`);
+      toast.success(
+        interpolate(r.toastDeleted, { title: confirmDeleteItem.title })
+      );
       setConfirmDeleteItem(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal menghapus jadwal rutin."
-      );
+      toast.error(err instanceof Error ? err.message : r.toastDeleteError);
     } finally {
       setIsDeleting(false);
     }
@@ -302,12 +323,9 @@ export function RecurringView() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Jadwal Rutin
+            {r.title}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Pengingat tagihan dan pemasukan berkala — transaksi baru dicatat
-            setelah Anda mengonfirmasinya.
-          </p>
+          <p className="text-sm text-muted-foreground">{r.subtitle}</p>
         </div>
 
         <Button
@@ -317,7 +335,7 @@ export function RecurringView() {
           className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>Tambah Jadwal</span>
+          <span>{r.addSchedule}</span>
         </Button>
       </header>
 
@@ -336,12 +354,12 @@ export function RecurringView() {
         <>
           {/* Ringkasan KPI Strip Kompak Mobile (< sm) */}
           <section
-            aria-label="Ringkasan jadwal rutin mobile"
+            aria-label={r.mobileSummaryAria}
             className="sm:hidden rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low px-3 py-3 grid grid-cols-3 divide-x divide-outline-variant/70"
           >
             <div className="pr-2 flex flex-col items-center text-center gap-0.5 min-w-0">
               <span className="text-[11px] font-medium text-muted-foreground truncate">
-                Jatuh Tempo
+                {r.dueShort}
               </span>
               <span
                 className={cn(
@@ -354,7 +372,7 @@ export function RecurringView() {
             </div>
             <div className="px-2 flex flex-col items-center text-center gap-0.5 min-w-0">
               <span className="text-[11px] font-medium text-muted-foreground truncate">
-                Aktif
+                {r.activeShort}
               </span>
               <span className="font-display text-xl font-bold text-foreground tabular-nums">
                 {stats.activeCount}
@@ -365,7 +383,7 @@ export function RecurringView() {
             </div>
             <div className="pl-2 flex flex-col items-center text-center gap-0.5 min-w-0">
               <span className="text-[11px] font-medium text-muted-foreground truncate">
-                Rincian
+                {r.breakdownShort}
               </span>
               <span className="font-mono text-xs font-semibold tabular-nums mt-1">
                 <span className="text-income">+{stats.activeIncome}</span>
@@ -377,7 +395,7 @@ export function RecurringView() {
 
           {/* Ringkasan 3 KPI Tablet & Desktop (>= sm) */}
           <section
-            aria-label="Ringkasan jadwal rutin"
+            aria-label={r.desktopSummaryAria}
             className="hidden sm:grid sm:grid-cols-3 gap-3.5"
           >
             <div
@@ -404,7 +422,7 @@ export function RecurringView() {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Perlu Konfirmasi
+                  {r.needsConfirmation}
                 </p>
                 <p className="font-display text-2xl font-bold text-foreground tabular-nums">
                   {stats.dueCount}
@@ -418,7 +436,7 @@ export function RecurringView() {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Jadwal Aktif
+                  {r.activeSchedules}
                 </p>
                 <p className="font-display text-2xl font-bold text-foreground tabular-nums">
                   {stats.activeCount}
@@ -436,13 +454,13 @@ export function RecurringView() {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Rincian Aktif
+                  {r.activeBreakdown}
                 </p>
                 <p className="text-sm font-semibold text-foreground tabular-nums">
                   <span className="text-income">{stats.activeIncome}</span>{" "}
-                  pemasukan •{" "}
+                  {r.incomeLower} •{" "}
                   <span className="text-danger">{stats.activeExpense}</span>{" "}
-                  pengeluaran
+                  {r.expenseLower}
                 </p>
               </div>
             </div>
@@ -458,7 +476,7 @@ export function RecurringView() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ duration: 0.24, ease: WARM_EASE }}
-              aria-label="Jadwal perlu konfirmasi"
+              aria-label={r.dueSectionAria}
               className="rounded-2xl border border-warning/40 bg-warning-container/25 dark:bg-warning-container/15 p-4 sm:p-5 flex flex-col gap-4"
             >
               <div className="flex items-center justify-between gap-3">
@@ -472,11 +490,12 @@ export function RecurringView() {
                   </span>
                   <div>
                     <h2 className="font-display text-base sm:text-lg font-semibold text-foreground">
-                      Perlu Konfirmasi ({dueSchedules.length})
+                      {interpolate(r.dueSectionHeading, {
+                        count: dueSchedules.length,
+                      })}
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                      Konfirmasi untuk mencatat sebagai transaksi hari ini, atau
-                      lewati untuk maju ke siklus berikutnya.
+                      {r.dueSectionDesc}
                     </p>
                   </div>
                 </div>
@@ -487,7 +506,11 @@ export function RecurringView() {
                 {dueSchedules.map((schedule) => {
                   const category = categoryMap.get(schedule.category_id);
                   const wallet = walletMap.get(schedule.wallet_id);
-                  const dueMeta = getDueDateMeta(schedule.next_due_date, todayISO);
+                  const dueMeta = getDueDateMeta(
+                    schedule.next_due_date,
+                    todayISO,
+                    locale
+                  );
                   const isIncome = schedule.type === "income";
                   const isBusy = actionBusy?.id === schedule.id;
                   const isConfirming = isBusy && actionBusy?.kind === "confirm";
@@ -549,21 +572,26 @@ export function RecurringView() {
                               ) : (
                                 <ArrowUpRight className="size-3" strokeWidth={2} />
                               )}
-                              {isIncome ? "Pemasukan" : "Pengeluaran"}
+                              {messages.enums.categoryType[schedule.type]}
                             </span>
                           </div>
 
                           <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span>{wallet?.name ?? "Dompet"}</span>
+                            <span>{wallet?.name ?? r.walletLabel}</span>
                             <span>•</span>
-                            <span>{category?.name ?? "Kategori"}</span>
+                            <span>{category?.name ?? r.categoryLabel}</span>
                             <span>•</span>
                             <span>
-                              {RECURRING_FREQUENCY_LABELS[schedule.frequency]}
+                              {messages.enums.recurringFrequency[schedule.frequency]}
                             </span>
                             <span>•</span>
                             <span className="font-mono">
-                              Jatuh tempo {formatDateShort(schedule.next_due_date)}
+                              {interpolate(r.dueDatePrefix, {
+                                date: formatDateShort(
+                                  schedule.next_due_date,
+                                  locale
+                                ),
+                              })}
                             </span>
                           </p>
 
@@ -581,11 +609,13 @@ export function RecurringView() {
                                 aria-hidden="true"
                               />
                               <span>
-                                Saldo {wallet.name} kurang (tersedia{" "}
+                                {interpolate(r.insufficientBalancePrefix, {
+                                  wallet: wallet.name,
+                                })}{" "}
                                 <span className="font-mono tabular-nums">
                                   {formatRupiah(wallet.balance)}
                                 </span>
-                                ). Saldo akan menjadi minus jika dikonfirmasi.
+                                {r.insufficientBalanceSuffix}
                               </span>
                             </p>
                           )}
@@ -624,7 +654,7 @@ export function RecurringView() {
                                 aria-hidden="true"
                               />
                             )}
-                            <span>Lewati</span>
+                            <span>{messages.common.skip}</span>
                           </Button>
 
                           <Button
@@ -646,7 +676,7 @@ export function RecurringView() {
                                 aria-hidden="true"
                               />
                             )}
-                            <span>Konfirmasi &amp; Catat</span>
+                            <span>{r.confirmAndRecord}</span>
                           </Button>
                         </div>
                       </div>
@@ -661,13 +691,15 @@ export function RecurringView() {
 
           {/* Daftar Semua Jadwal */}
           <section
-            aria-label="Semua jadwal rutin"
+            aria-label={r.allSchedulesAria}
             className="flex flex-col gap-3.5 sm:gap-4"
           >
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center justify-between sm:gap-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-semibold text-foreground">
-                  Semua Jadwal ({filteredSchedules.length})
+                  {interpolate(r.allSchedulesHeading, {
+                    count: filteredSchedules.length,
+                  })}
                 </h2>
 
                 {/* Tombol Filter Bottom Sheet (Mobile < sm) */}
@@ -688,7 +720,7 @@ export function RecurringView() {
                     strokeWidth={1.85}
                     aria-hidden="true"
                   />
-                  <span>Filter</span>
+                  <span>{r.filterButton}</span>
                   {activeFilterCount > 0 && (
                     <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary text-primary-foreground px-1 font-mono text-[11px] font-semibold tabular-nums leading-none">
                       {activeFilterCount}
@@ -704,10 +736,16 @@ export function RecurringView() {
                     <button
                       type="button"
                       onClick={() => setStatusFilter("all")}
-                      aria-label={`Hapus filter status ${activeStatusLabel}`}
+                      aria-label={interpolate(r.removeStatusFilterAria, {
+                        label: activeStatusLabel,
+                      })}
                       className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
                     >
-                      <span>Status: {activeStatusLabel}</span>
+                      <span>
+                        {interpolate(r.statusChipPrefix, {
+                          label: activeStatusLabel,
+                        })}
+                      </span>
                       <X className="size-3" aria-hidden="true" />
                     </button>
                   )}
@@ -716,7 +754,9 @@ export function RecurringView() {
                     <button
                       type="button"
                       onClick={() => setTypeFilter("all")}
-                      aria-label={`Hapus filter tipe ${activeTypeLabel}`}
+                      aria-label={interpolate(r.removeTypeFilterAria, {
+                        label: activeTypeLabel,
+                      })}
                       className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
                     >
                       <span>{activeTypeLabel}</span>
@@ -731,7 +771,7 @@ export function RecurringView() {
                       className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       <RotateCcw className="size-3" aria-hidden="true" />
-                      <span>Reset</span>
+                      <span>{messages.common.reset}</span>
                     </button>
                   )}
                 </div>
@@ -741,10 +781,10 @@ export function RecurringView() {
               <div className="hidden sm:flex flex-wrap items-center gap-2">
                 <div
                   role="group"
-                  aria-label="Filter status jadwal"
+                  aria-label={r.filterStatusAria}
                   className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low p-0.5"
                 >
-                  {STATUS_FILTER_OPTIONS.map((opt) => {
+                  {statusFilterOptions.map((opt) => {
                     const active = statusFilter === opt.value;
                     return (
                       <button
@@ -773,10 +813,10 @@ export function RecurringView() {
 
                 <div
                   role="group"
-                  aria-label="Filter tipe jadwal"
+                  aria-label={r.filterTypeAria}
                   className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low p-0.5"
                 >
-                  {TYPE_FILTER_OPTIONS.map((opt) => {
+                  {typeFilterOptions.map((opt) => {
                     const active = typeFilter === opt.value;
                     return (
                       <button
@@ -812,11 +852,10 @@ export function RecurringView() {
                 </span>
                 <div className="space-y-1 max-w-md">
                   <h3 className="font-display text-lg font-semibold text-foreground">
-                    Belum ada jadwal transaksi rutin
+                    {r.emptyTitle}
                   </h3>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Tambahkan pengingat untuk tagihan rutin seperti sewa kos,
-                    internet, langganan, atau gaji bulanan agar tidak terlewat.
+                    {r.emptyDesc}
                   </p>
                 </div>
                 <Button
@@ -825,13 +864,13 @@ export function RecurringView() {
                   className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 cursor-pointer"
                 >
                   <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                  <span>Tambah Jadwal</span>
+                  <span>{r.addSchedule}</span>
                 </Button>
               </div>
             ) : filteredSchedules.length === 0 ? (
               <div className="rounded-2xl border border-outline-variant bg-surface-container-low/60 px-6 py-10 text-center flex flex-col items-center gap-2">
                 <p className="text-sm font-medium text-foreground">
-                  Tidak ada jadwal yang cocok dengan filter ini.
+                  {r.noMatchDesc}
                 </p>
                 <Button
                   type="button"
@@ -843,7 +882,7 @@ export function RecurringView() {
                   }}
                   className="rounded-full border-outline-variant mt-1 cursor-pointer"
                 >
-                  Reset Filter
+                  {r.resetFilter}
                 </Button>
               </div>
             ) : (
@@ -851,7 +890,11 @@ export function RecurringView() {
                 {filteredSchedules.map((schedule) => {
                   const category = categoryMap.get(schedule.category_id);
                   const wallet = walletMap.get(schedule.wallet_id);
-                  const dueMeta = getDueDateMeta(schedule.next_due_date, todayISO);
+                  const dueMeta = getDueDateMeta(
+                    schedule.next_due_date,
+                    todayISO,
+                    locale
+                  );
                   const isIncome = schedule.type === "income";
                   const isToggling =
                     actionBusy?.id === schedule.id &&
@@ -884,15 +927,17 @@ export function RecurringView() {
                               {schedule.title}
                             </h3>
                             <p className="text-xs text-muted-foreground truncate">
-                              {category?.name ?? "Kategori"} •{" "}
-                              {wallet?.name ?? "Dompet"}
+                              {category?.name ?? r.categoryLabel} •{" "}
+                              {wallet?.name ?? r.walletLabel}
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
                           <Switch
-                            aria-label={`Aktifkan jadwal ${schedule.title}`}
+                            aria-label={interpolate(r.toggleActiveAria, {
+                              title: schedule.title,
+                            })}
                             checked={schedule.is_active}
                             disabled={isToggling}
                             onCheckedChange={(checked) =>
@@ -918,7 +963,7 @@ export function RecurringView() {
                             variant="outline"
                             className="border-outline-variant text-[11px] font-medium"
                           >
-                            {RECURRING_FREQUENCY_LABELS[schedule.frequency]}
+                            {messages.enums.recurringFrequency[schedule.frequency]}
                           </Badge>
 
                           {!schedule.is_active ? (
@@ -926,7 +971,7 @@ export function RecurringView() {
                               variant="outline"
                               className="border-outline-variant text-[11px] text-muted-foreground"
                             >
-                              Nonaktif
+                              {messages.common.inactive}
                             </Badge>
                           ) : dueMeta.isDue ? (
                             <span
@@ -961,7 +1006,7 @@ export function RecurringView() {
                             aria-hidden="true"
                           />
                           <span className="font-mono">
-                            {formatDateShort(schedule.next_due_date)}
+                            {formatDateShort(schedule.next_due_date, locale)}
                           </span>
                         </span>
 
@@ -978,14 +1023,16 @@ export function RecurringView() {
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            <span>Edit</span>
+                            <span>{messages.common.edit}</span>
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             onClick={() => setConfirmDeleteItem(schedule)}
-                            aria-label={`Hapus jadwal ${schedule.title}`}
+                            aria-label={interpolate(r.deleteScheduleAria, {
+                              title: schedule.title,
+                            })}
                             className="rounded-full h-9 sm:h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
                           >
                             <Trash2
@@ -993,7 +1040,7 @@ export function RecurringView() {
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            <span>Hapus</span>
+                            <span>{messages.common.delete}</span>
                           </Button>
                         </div>
                       </div>
@@ -1017,10 +1064,10 @@ export function RecurringView() {
           <div className="mx-auto h-1 w-10 rounded-full bg-outline-variant/80" />
           <SheetHeader className="p-0 text-left pr-8">
             <SheetTitle className="font-display text-base font-semibold text-foreground">
-              Filter Jadwal Rutin
+              {r.sheetTitle}
             </SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Saring daftar jadwal berdasarkan status aktif atau tipe transaksi.
+              {r.sheetDesc}
             </SheetDescription>
           </SheetHeader>
 
@@ -1028,14 +1075,14 @@ export function RecurringView() {
             {/* Status Jadwal */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-foreground">
-                Status Jadwal
+                {r.statusLabel}
               </span>
               <div
                 role="group"
-                aria-label="Filter status jadwal mobile"
+                aria-label={r.filterStatusMobileAria}
                 className="flex flex-wrap items-center gap-2"
               >
-                {STATUS_FILTER_OPTIONS.map((opt) => {
+                {statusFilterOptions.map((opt) => {
                   const isActive = statusFilter === opt.value;
                   return (
                     <button
@@ -1060,14 +1107,14 @@ export function RecurringView() {
             {/* Tipe Jadwal */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-foreground">
-                Tipe Transaksi
+                {r.typeLabel}
               </span>
               <div
                 role="group"
-                aria-label="Filter tipe jadwal mobile"
+                aria-label={r.filterTypeMobileAria}
                 className="flex flex-wrap items-center gap-2"
               >
-                {TYPE_FILTER_OPTIONS.map((opt) => {
+                {typeFilterOptions.map((opt) => {
                   const isActive = typeFilter === opt.value;
                   return (
                     <button
@@ -1103,7 +1150,7 @@ export function RecurringView() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Reset</span>
+                  <span>{messages.common.reset}</span>
                 </Button>
               )}
               <Button
@@ -1111,7 +1158,9 @@ export function RecurringView() {
                 onClick={() => setFilterSheetOpen(false)}
                 className="flex-1 h-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold cursor-pointer"
               >
-                Tampilkan {filteredSchedules.length} Jadwal
+                {interpolate(r.showSchedulesCta, {
+                  count: filteredSchedules.length,
+                })}
               </Button>
             </div>
           </div>
@@ -1133,35 +1182,35 @@ export function RecurringView() {
         }}
         variant="warning"
         icon={<SkipForward className="size-5" strokeWidth={1.75} />}
-        title="Lewati Siklus Ini?"
+        title={r.skipDialogTitle}
         description={
           confirmSkipItem ? (
             <>
-              Jadwal{" "}
+              {r.skipDialogPrefix}{" "}
               <span className="font-semibold text-foreground">
                 {confirmSkipItem.title}
               </span>{" "}
-              ({formatRupiahRaw(confirmSkipItem.amount)}) akan dimajukan dari{" "}
+              ({formatRupiahRaw(confirmSkipItem.amount)}) {r.skipDialogMove}{" "}
               <span className="font-mono font-semibold text-foreground">
-                {formatDateShort(confirmSkipItem.next_due_date)}
+                {formatDateShort(confirmSkipItem.next_due_date, locale)}
               </span>{" "}
-              ke{" "}
+              {r.skipDialogTo}{" "}
               <span className="font-mono font-semibold text-foreground">
                 {formatDateShort(
                   advanceRecurringDate(
                     confirmSkipItem.next_due_date,
                     confirmSkipItem.frequency
-                  )
+                  ),
+                  locale
                 )}
               </span>{" "}
-              tanpa mencatat transaksi. Tindakan ini tidak dapat dibatalkan
-              otomatis.
+              {r.skipDialogSuffix}
             </>
           ) : (
             ""
           )
         }
-        confirmLabel="Ya, Lewati"
+        confirmLabel={r.skipDialogConfirm}
         isLoading={
           actionBusy?.id === confirmSkipItem?.id &&
           actionBusy?.kind === "skip"
@@ -1175,23 +1224,23 @@ export function RecurringView() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setConfirmDeleteItem(null);
         }}
-        title="Hapus Jadwal Rutin?"
+        title={r.deleteDialogTitle}
         description={
           confirmDeleteItem ? (
             <>
-              Jadwal{" "}
+              {r.deleteDialogPrefix}{" "}
               <span className="font-semibold text-foreground">
                 {confirmDeleteItem.title}
               </span>{" "}
               ({formatRupiahRaw(confirmDeleteItem.amount)} •{" "}
-              {RECURRING_FREQUENCY_LABELS[confirmDeleteItem.frequency]}) akan
-              dihapus. Transaksi yang sebelumnya sudah tercatat tetap aman.
+              {messages.enums.recurringFrequency[confirmDeleteItem.frequency]}){" "}
+              {r.deleteDialogSuffix}
             </>
           ) : (
             ""
           )
         }
-        confirmLabel="Hapus"
+        confirmLabel={messages.common.delete}
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
       />

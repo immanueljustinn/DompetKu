@@ -45,6 +45,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
@@ -56,6 +57,7 @@ import {
   formatRelativeDateGroup,
   formatRupiah as formatRupiahRaw,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   Category,
@@ -76,19 +78,13 @@ interface DateGroup {
   dailyNet: number;
 }
 
-const TYPE_FILTER_OPTIONS: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "Semua" },
-  { value: "expense", label: "Pengeluaran" },
-  { value: "income", label: "Pemasukan" },
-  { value: "transfer", label: "Transfer" },
-];
-
 export function TransactionsSkeleton() {
+  const { messages } = useLanguage();
   return (
     <div
       className="flex flex-col gap-3.5 sm:gap-5"
       aria-busy="true"
-      aria-label="Memuat riwayat transaksi"
+      aria-label={messages.transactions.loadingAria}
     >
       {/* Mobile skeleton */}
       <div className="flex flex-col gap-2.5 sm:hidden">
@@ -131,6 +127,20 @@ export function TransactionsView() {
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
   const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
+  const { locale, messages } = useLanguage();
+  const t = messages.transactions;
+
+  const typeFilterOptions = React.useMemo<
+    { value: TypeFilter; label: string }[]
+  >(
+    () => [
+      { value: "all", label: messages.common.all },
+      { value: "expense", label: messages.enums.transactionType.expense },
+      { value: "income", label: messages.enums.transactionType.income },
+      { value: "transfer", label: messages.enums.transactionType.transfer },
+    ],
+    [messages]
+  );
 
   const currentMonthKey = useCurrentMonthKey();
 
@@ -250,7 +260,7 @@ export function TransactionsView() {
     selectedMonth !== currentMonthKey;
 
   const activeTypeLabel =
-    TYPE_FILTER_OPTIONS.find((opt) => opt.value === typeFilter)?.label ?? "";
+    typeFilterOptions.find((opt) => opt.value === typeFilter)?.label ?? "";
 
   // Filter & urutkan transaksi
   const filteredTransactions = React.useMemo(() => {
@@ -353,7 +363,7 @@ export function TransactionsView() {
       if (!group) {
         group = {
           date: tx.date,
-          label: formatRelativeDateGroup(tx.date),
+          label: formatRelativeDateGroup(tx.date, locale),
           items: [],
           dailyIncome: 0,
           dailyExpense: 0,
@@ -373,21 +383,19 @@ export function TransactionsView() {
     }
 
     return Array.from(groupMap.values());
-  }, [filteredTransactions]);
+  }, [filteredTransactions, locale]);
 
   const handleConfirmDelete = async () => {
     if (!confirmTx) return;
     setIsDeleting(true);
     try {
       await deleteTransaction(confirmTx.id);
-      toast.success("Transaksi berhasil dihapus.", {
-        description: "Saldo dompet terkait telah disesuaikan otomatis.",
+      toast.success(t.deleteSuccessToast, {
+        description: t.deleteSuccessDesc,
       });
       setConfirmTx(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal menghapus transaksi."
-      );
+      toast.error(err instanceof Error ? err.message : t.deleteErrorToast);
     } finally {
       setIsDeleting(false);
     }
@@ -400,42 +408,51 @@ export function TransactionsView() {
 
   const confirmSummaryText = React.useMemo(() => {
     if (!confirmTx) return "";
-    const fromName = walletMap.get(confirmTx.wallet_id)?.name ?? "dompet asal";
+    const fromName =
+      walletMap.get(confirmTx.wallet_id)?.name ?? t.sourceWalletFallback;
     if (confirmTx.type === "transfer") {
       const toName =
         (confirmTx.to_wallet_id
           ? walletMap.get(confirmTx.to_wallet_id)?.name
-          : null) ?? "dompet tujuan";
-      return `Transfer ${formatRupiahRaw(confirmTx.amount)} dari ${fromName} ke ${toName} pada ${formatDateShort(confirmTx.date)} akan dihapus, dan saldo kedua dompet akan dikembalikan.`;
+          : null) ?? t.targetWalletFallback;
+      return interpolate(t.deleteTransferDesc, {
+        amount: formatRupiahRaw(confirmTx.amount),
+        from: fromName,
+        to: toName,
+        date: formatDateShort(confirmTx.date, locale),
+      });
     }
     const catName =
       (confirmTx.category_id
         ? categoryMap.get(confirmTx.category_id)?.name
-        : null) ?? "Transaksi";
-    const typeText = confirmTx.type === "income" ? "Pemasukan" : "Pengeluaran";
-    return `${typeText} "${catName}" sebesar ${formatRupiahRaw(confirmTx.amount)} menggunakan ${fromName} (${formatDateShort(confirmTx.date)}) akan dihapus permanen dan saldo dompet akan disesuaikan otomatis.`;
-  }, [confirmTx, walletMap, categoryMap]);
+        : null) ?? t.title;
+    const typeText = messages.enums.transactionType[confirmTx.type];
+    return interpolate(t.deleteNormalDesc, {
+      type: typeText,
+      category: catName,
+      amount: formatRupiahRaw(confirmTx.amount),
+      wallet: fromName,
+      date: formatDateShort(confirmTx.date, locale),
+    });
+  }, [confirmTx, walletMap, categoryMap, locale, t, messages.enums.transactionType]);
 
   const periodCaption =
     effectiveMonth === "all"
-      ? "Semua bulan"
-      : formatMonthLabel(effectiveMonth);
+      ? messages.date.allMonths
+      : formatMonthLabel(effectiveMonth, locale);
 
   return (
     <div className="flex flex-col gap-3.5 sm:gap-6">
       {/* Semantic heading untuk mobile (judul visual sudah tampil di MobileHeader) */}
-      <h1 className="sr-only sm:hidden">Transaksi</h1>
+      <h1 className="sr-only sm:hidden">{t.title}</h1>
 
       {/* Page Header (Tablet & Desktop >= sm) */}
       <header className="hidden sm:flex sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Transaksi
+            {t.title}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Pantau, saring, dan kelola seluruh riwayat pemasukan, pengeluaran,
-            serta transfer antar dompet.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.subtitle}</p>
         </div>
 
         <Button
@@ -451,7 +468,7 @@ export function TransactionsView() {
           className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 self-start sm:self-auto shrink-0 cursor-pointer"
         >
           <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-          <span>Catat Transaksi</span>
+          <span>{messages.shell.recordTransaction}</span>
         </Button>
       </header>
 
@@ -470,7 +487,7 @@ export function TransactionsView() {
         <>
           {/* Mobile Compact Filter Bar (< sm) */}
           <section
-            aria-label="Filter riwayat transaksi mobile"
+            aria-label={t.filterMobileAria}
             className="flex flex-col gap-2.5 sm:hidden"
           >
             {/* Baris 1: MonthSelector ringkas + Tombol Filter Sheet */}
@@ -500,7 +517,7 @@ export function TransactionsView() {
                   strokeWidth={1.85}
                   aria-hidden="true"
                 />
-                <span>Filter</span>
+                <span>{t.filterButton}</span>
                 {activeSheetFilterCount > 0 && (
                   <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-primary text-primary-foreground px-1 font-mono text-[11px] font-semibold tabular-nums leading-none">
                     {activeSheetFilterCount}
@@ -520,15 +537,15 @@ export function TransactionsView() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari catatan, kategori, dompet..."
-                aria-label="Cari transaksi"
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchAria}
                 className="h-10 rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low pl-9 pr-9 text-sm"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  aria-label="Hapus kata kunci pencarian"
+                  aria-label={t.clearSearchAria}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-container-high hover:text-foreground cursor-pointer"
                 >
                   <X className="size-3.5" aria-hidden="true" />
@@ -545,7 +562,7 @@ export function TransactionsView() {
                     onClick={() => setSelectedMonth(currentMonthKey)}
                     className="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-surface-container-high cursor-pointer"
                   >
-                    <span>Ke Bulan Ini</span>
+                    <span>{t.goToThisMonth}</span>
                   </button>
                 )}
 
@@ -553,10 +570,10 @@ export function TransactionsView() {
                   <button
                     type="button"
                     onClick={() => setSelectedMonth(null)}
-                    aria-label="Hapus filter Semua Bulan"
+                    aria-label={t.removeAllMonthsFilterAria}
                     className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
                   >
-                    <span>Semua Bulan</span>
+                    <span>{messages.date.allMonths}</span>
                     <X className="size-3" aria-hidden="true" />
                   </button>
                 )}
@@ -565,7 +582,9 @@ export function TransactionsView() {
                   <button
                     type="button"
                     onClick={() => handleTypeFilterChange("all")}
-                    aria-label={`Hapus filter ${activeTypeLabel}`}
+                    aria-label={interpolate(t.removeFilterAria, {
+                      label: activeTypeLabel,
+                    })}
                     className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer"
                   >
                     <span>{activeTypeLabel}</span>
@@ -577,7 +596,9 @@ export function TransactionsView() {
                   <button
                     type="button"
                     onClick={() => setWalletFilter("all")}
-                    aria-label={`Hapus filter dompet ${selectedWalletObj.name}`}
+                    aria-label={interpolate(t.removeWalletFilterAria, {
+                      name: selectedWalletObj.name,
+                    })}
                     className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer max-w-44"
                   >
                     <span className="truncate">{selectedWalletObj.name}</span>
@@ -589,7 +610,9 @@ export function TransactionsView() {
                   <button
                     type="button"
                     onClick={() => setCategoryFilter("all")}
-                    aria-label={`Hapus filter kategori ${selectedCategoryObj.name}`}
+                    aria-label={interpolate(t.removeCategoryFilterAria, {
+                      name: selectedCategoryObj.name,
+                    })}
                     className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary cursor-pointer max-w-44"
                   >
                     <span className="truncate">{selectedCategoryObj.name}</span>
@@ -604,7 +627,7 @@ export function TransactionsView() {
                     className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     <RotateCcw className="size-3" aria-hidden="true" />
-                    <span>Reset</span>
+                    <span>{messages.common.reset}</span>
                   </button>
                 )}
               </div>
@@ -613,7 +636,7 @@ export function TransactionsView() {
 
           {/* Filter Bar Tablet & Desktop (>= sm) */}
           <section
-            aria-label="Filter riwayat transaksi"
+            aria-label={t.filterDesktopAria}
             className="hidden sm:flex rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 sm:p-5 flex-col gap-4"
           >
             {/* Baris 1: Bulan Kalender + Pencarian */}
@@ -635,15 +658,15 @@ export function TransactionsView() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari catatan, kategori, dompet..."
-                  aria-label="Cari transaksi"
+                  placeholder={t.searchPlaceholder}
+                  aria-label={t.searchAria}
                   className="h-10 rounded-full border-outline-variant bg-background pl-9 pr-9 text-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    aria-label="Hapus kata kunci pencarian"
+                    aria-label={t.clearSearchAria}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-container-high hover:text-foreground cursor-pointer"
                   >
                     <X className="size-3.5" aria-hidden="true" />
@@ -656,10 +679,10 @@ export function TransactionsView() {
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-outline-variant/60">
               <div
                 role="group"
-                aria-label="Filter tipe transaksi"
+                aria-label={t.filterTypeAria}
                 className="flex flex-wrap items-center gap-1.5"
               >
-                {TYPE_FILTER_OPTIONS.map((opt) => {
+                {typeFilterOptions.map((opt) => {
                   const isActive = typeFilter === opt.value;
                   return (
                     <button
@@ -693,7 +716,7 @@ export function TransactionsView() {
                   onValueChange={(val) => setWalletFilter(val ?? "all")}
                 >
                   <SelectTrigger
-                    aria-label="Filter dompet"
+                    aria-label={t.filterWalletAria}
                     className="w-full xl:w-48 h-9 rounded-full border-outline-variant bg-background px-3.5 text-xs font-medium"
                   >
                     <SelectValue>
@@ -714,13 +737,13 @@ export function TransactionsView() {
                             strokeWidth={1.75}
                             aria-hidden="true"
                           />
-                          <span>Semua Dompet</span>
+                          <span>{t.allWallets}</span>
                         </span>
                       )}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent align="start" alignItemWithTrigger={false}>
-                    <SelectItem value="all">Semua Dompet</SelectItem>
+                    <SelectItem value="all">{t.allWallets}</SelectItem>
                     {filterableWallets.map((w) => (
                       <SelectItem key={w.id} value={w.id}>
                         <span className="flex items-center gap-2 min-w-0">
@@ -730,7 +753,7 @@ export function TransactionsView() {
                           />
                           <span className="truncate">
                             {w.name}
-                            {w.is_archived ? " (Arsip)" : ""}
+                            {w.is_archived ? t.archivedSuffix : ""}
                           </span>
                         </span>
                       </SelectItem>
@@ -745,7 +768,7 @@ export function TransactionsView() {
                   disabled={typeFilter === "transfer"}
                 >
                   <SelectTrigger
-                    aria-label="Filter kategori"
+                    aria-label={t.filterCategoryAria}
                     className="w-full xl:w-52 h-9 rounded-full border-outline-variant bg-background px-3.5 text-xs font-medium"
                   >
                     <SelectValue>
@@ -764,14 +787,14 @@ export function TransactionsView() {
                       ) : (
                         <span className="text-muted-foreground">
                           {typeFilter === "transfer"
-                            ? "Tanpa Kategori (Transfer)"
-                            : "Semua Kategori"}
+                            ? t.noCategoryTransfer
+                            : t.allCategories}
                         </span>
                       )}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent align="start" alignItemWithTrigger={false}>
-                    <SelectItem value="all">Semua Kategori</SelectItem>
+                    <SelectItem value="all">{t.allCategories}</SelectItem>
                     {filterableCategories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         <span className="flex items-center gap-2 min-w-0">
@@ -787,7 +810,7 @@ export function TransactionsView() {
                           </span>
                           <span className="truncate">
                             {c.name}
-                            {c.is_archived ? " (Arsip)" : ""}
+                            {c.is_archived ? t.archivedSuffix : ""}
                           </span>
                         </span>
                       </SelectItem>
@@ -808,7 +831,7 @@ export function TransactionsView() {
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span>Reset Filter</span>
+                    <span>{t.resetFilter}</span>
                   </Button>
                 )}
               </div>
@@ -817,7 +840,7 @@ export function TransactionsView() {
 
           {/* Ringkasan Kompak Mobile (< sm): 1 Kartu Strip Tunggal */}
           <section
-            aria-label="Ringkasan hasil filter mobile"
+            aria-label={t.mobileSummaryAria}
             className="sm:hidden rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low px-4 py-3 flex flex-col gap-2.5"
           >
             <div className="grid grid-cols-2 divide-x divide-outline-variant/70">
@@ -828,7 +851,7 @@ export function TransactionsView() {
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Masuk</span>
+                  <span>{t.inShort}</span>
                 </span>
                 <p
                   className="font-mono text-sm font-semibold tabular-nums text-income truncate"
@@ -853,7 +876,7 @@ export function TransactionsView() {
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Keluar</span>
+                  <span>{t.outShort}</span>
                 </span>
                 <p
                   className="font-mono text-sm font-semibold tabular-nums text-danger truncate"
@@ -874,7 +897,7 @@ export function TransactionsView() {
 
             <div className="pt-2 border-t border-outline-variant/70 flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground font-medium truncate">
-                Arus Kas Bersih &bull; {summary.count} transaksi
+                {interpolate(t.netSummaryMobile, { count: summary.count })}
               </span>
               <span
                 className={cn(
@@ -895,14 +918,14 @@ export function TransactionsView() {
 
           {/* Ringkasan Singkat Hasil Filter Tablet & Desktop (>= sm) */}
           <section
-            aria-label="Ringkasan hasil filter"
+            aria-label={t.desktopSummaryAria}
             className="motion-stagger hidden sm:grid sm:grid-cols-3 gap-3.5"
           >
             {/* Total Pemasukan */}
             <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Total Pemasukan
+                  {t.totalIncome}
                 </span>
                 <span className="inline-flex size-7 items-center justify-center rounded-full bg-income-container text-on-income-container">
                   <ArrowDownLeft
@@ -922,7 +945,7 @@ export function TransactionsView() {
                 />
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {periodCaption} &bull; non-transfer
+                {interpolate(t.nonTransferCaption, { period: periodCaption })}
               </p>
             </div>
 
@@ -930,7 +953,7 @@ export function TransactionsView() {
             <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Total Pengeluaran
+                  {t.totalExpense}
                 </span>
                 <span className="inline-flex size-7 items-center justify-center rounded-full bg-danger-container text-on-danger-container">
                   <ArrowUpRight
@@ -948,7 +971,7 @@ export function TransactionsView() {
                 />
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {periodCaption} &bull; non-transfer
+                {interpolate(t.nonTransferCaption, { period: periodCaption })}
               </p>
             </div>
 
@@ -956,7 +979,7 @@ export function TransactionsView() {
             <div className="card-lift rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-low p-4 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
-                  Arus Kas Bersih
+                  {t.netCashflow}
                 </span>
                 <span
                   className={cn(
@@ -998,9 +1021,11 @@ export function TransactionsView() {
                 />
               </p>
               <p className="text-[11px] text-muted-foreground truncate">
-                {summary.count} transaksi tampil
+                {interpolate(t.shownCount, { count: summary.count })}
                 {summary.transferCount > 0
-                  ? ` • ${summary.transferCount} transfer dikecualikan`
+                  ? interpolate(t.excludedTransfers, {
+                      count: summary.transferCount,
+                    })
                   : ""}
               </p>
             </div>
@@ -1018,12 +1043,9 @@ export function TransactionsView() {
               </span>
               <div className="flex flex-col gap-1 max-w-md">
                 <h2 className="font-display text-lg font-semibold text-foreground">
-                  Belum ada transaksi tercatat
+                  {t.emptyTitle}
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  Mulai catat pemasukan, pengeluaran, atau transfer pertamamu
-                  agar arus kas terpantau rapi.
-                </p>
+                <p className="text-sm text-muted-foreground">{t.emptyDesc}</p>
               </div>
               <Button
                 type="button"
@@ -1031,7 +1053,7 @@ export function TransactionsView() {
                 className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 mt-1"
               >
                 <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                Catat Transaksi Pertama
+                {t.recordFirstCta}
               </Button>
             </div>
           ) : dateGroups.length === 0 ? (
@@ -1045,13 +1067,12 @@ export function TransactionsView() {
               </span>
               <div className="flex flex-col gap-1 max-w-md">
                 <h2 className="font-display text-lg font-semibold text-foreground">
-                  Tidak ada transaksi yang cocok
+                  {t.noMatchTitle}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Belum ada transaksi untuk bulan{" "}
+                  {t.noMatchDescPrefix}{" "}
                   <strong className="text-foreground">{periodCaption}</strong>{" "}
-                  saat ini. Coba ubah bulan, reset filter, atau catat transaksi
-                  baru.
+                  {t.noMatchDescSuffix}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
@@ -1067,7 +1088,7 @@ export function TransactionsView() {
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    Reset Filter
+                    {t.resetFilter}
                   </Button>
                 )}
                 <Button
@@ -1083,13 +1104,13 @@ export function TransactionsView() {
                   className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                  Catat Transaksi
+                  {messages.shell.recordTransaction}
                 </Button>
               </div>
             </div>
           ) : (
             <section
-              aria-label="Daftar transaksi per tanggal"
+              aria-label={t.listByDateAria}
               className="motion-stagger flex flex-col gap-5"
             >
               {dateGroups.map((group) => {
@@ -1141,8 +1162,8 @@ export function TransactionsView() {
                           : undefined;
 
                         const title = isTransfer
-                          ? "Transfer Antar Dompet"
-                          : category?.name ?? "Tanpa Kategori";
+                          ? t.transferTitle
+                          : category?.name ?? messages.common.uncategorized;
 
                         const formattedAmount = isTransfer
                           ? formatRupiah(tx.amount)
@@ -1159,7 +1180,9 @@ export function TransactionsView() {
                             <button
                               type="button"
                               onClick={() => setDetailTx(tx)}
-                              aria-label={`Lihat detail transaksi ${title}`}
+                              aria-label={interpolate(t.viewDetailAria, {
+                                title,
+                              })}
                               className="flex items-center justify-between gap-3 min-w-0 flex-1 min-h-12 text-left rounded-xl -my-1 -ml-1.5 px-1.5 py-1.5 active:bg-surface-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                             >
                               {/* Kiri: Ikon + Detail Transaksi */}
@@ -1203,7 +1226,7 @@ export function TransactionsView() {
                                           className="size-2.5"
                                           aria-hidden="true"
                                         />
-                                        Rutin
+                                        {t.recurringBadge}
                                       </Badge>
                                     )}
                                   </div>
@@ -1213,7 +1236,8 @@ export function TransactionsView() {
                                     {isTransfer ? (
                                       <span className="inline-flex items-center gap-1 font-medium text-tertiary">
                                         <span>
-                                          {sourceWallet?.name ?? "Dompet Asal"}
+                                          {sourceWallet?.name ??
+                                            t.sourceWalletFallback}
                                         </span>
                                         <ArrowRight
                                           className="size-3 shrink-0"
@@ -1221,7 +1245,8 @@ export function TransactionsView() {
                                           aria-hidden="true"
                                         />
                                         <span>
-                                          {targetWallet?.name ?? "Dompet Tujuan"}
+                                          {targetWallet?.name ??
+                                            t.targetWalletFallback}
                                         </span>
                                       </span>
                                     ) : (
@@ -1234,7 +1259,8 @@ export function TransactionsView() {
                                           }}
                                         />
                                         <span className="truncate">
-                                          {sourceWallet?.name ?? "Dompet"}
+                                          {sourceWallet?.name ??
+                                            t.walletFallback}
                                         </span>
                                       </span>
                                     )}
@@ -1278,8 +1304,8 @@ export function TransactionsView() {
                                 onClick={() =>
                                   openTransactionModal({ transaction: tx })
                                 }
-                                aria-label={`Edit transaksi ${title}`}
-                                title="Edit transaksi"
+                                aria-label={interpolate(t.editTxAria, { title })}
+                                title={t.editTxTitle}
                                 className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
                               >
                                 <Pencil
@@ -1292,8 +1318,10 @@ export function TransactionsView() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmTx(tx)}
-                                aria-label={`Hapus transaksi ${title}`}
-                                title="Hapus transaksi"
+                                aria-label={interpolate(t.deleteTxAria, {
+                                  title,
+                                })}
+                                title={t.deleteTxTitle}
                                 className="inline-flex size-9 items-center justify-center rounded-full border border-outline-variant/70 text-danger hover:bg-danger-container/60 transition-colors cursor-pointer"
                               >
                                 <Trash2
@@ -1326,10 +1354,10 @@ export function TransactionsView() {
           <div className="mx-auto h-1 w-10 rounded-full bg-outline-variant/80" />
           <SheetHeader className="p-0 text-left pr-8">
             <SheetTitle className="font-display text-base font-semibold text-foreground">
-              Filter Transaksi
+              {t.sheetTitle}
             </SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Saring riwayat berdasarkan periode, tipe, dompet, atau kategori.
+              {t.sheetDesc}
             </SheetDescription>
           </SheetHeader>
 
@@ -1337,7 +1365,7 @@ export function TransactionsView() {
             {/* Periode */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-foreground">
-                Periode
+                {t.periodLabel}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 {currentMonthKey && (
@@ -1352,7 +1380,9 @@ export function TransactionsView() {
                         : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
                     )}
                   >
-                    Bulan Ini ({formatMonthLabel(currentMonthKey)})
+                    {interpolate(t.thisMonthWithLabel, {
+                      month: formatMonthLabel(currentMonthKey, locale),
+                    })}
                   </button>
                 )}
                 <button
@@ -1366,7 +1396,7 @@ export function TransactionsView() {
                       : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
                   )}
                 >
-                  Semua Bulan
+                  {messages.date.allMonths}
                 </button>
               </div>
             </div>
@@ -1374,14 +1404,14 @@ export function TransactionsView() {
             {/* Tipe Transaksi (flex-wrap sesuai Chip Collection Reflow) */}
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold text-foreground">
-                Tipe Transaksi
+                {t.txTypeLabel}
               </span>
               <div
                 role="group"
-                aria-label="Filter tipe transaksi mobile"
+                aria-label={t.filterTypeMobileAria}
                 className="flex flex-wrap items-center gap-2"
               >
-                {TYPE_FILTER_OPTIONS.map((opt) => {
+                {typeFilterOptions.map((opt) => {
                   const isActive = typeFilter === opt.value;
                   return (
                     <button
@@ -1406,14 +1436,14 @@ export function TransactionsView() {
             {/* Dompet */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-foreground">
-                Dompet
+                {t.walletLabel}
               </span>
               <Select
                 value={walletFilter}
                 onValueChange={(val) => setWalletFilter(val ?? "all")}
               >
                 <SelectTrigger
-                  aria-label="Filter dompet mobile"
+                  aria-label={t.filterWalletMobileAria}
                   className="w-full h-10 rounded-xl border-outline-variant bg-background px-3.5 text-sm font-medium"
                 >
                   <SelectValue>
@@ -1434,13 +1464,13 @@ export function TransactionsView() {
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                        <span>Semua Dompet</span>
+                        <span>{t.allWallets}</span>
                       </span>
                     )}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent align="start" alignItemWithTrigger={false}>
-                  <SelectItem value="all">Semua Dompet</SelectItem>
+                  <SelectItem value="all">{t.allWallets}</SelectItem>
                   {filterableWallets.map((w) => (
                     <SelectItem key={w.id} value={w.id}>
                       <span className="flex items-center gap-2 min-w-0">
@@ -1450,7 +1480,7 @@ export function TransactionsView() {
                         />
                         <span className="truncate">
                           {w.name}
-                          {w.is_archived ? " (Arsip)" : ""}
+                          {w.is_archived ? t.archivedSuffix : ""}
                         </span>
                       </span>
                     </SelectItem>
@@ -1462,7 +1492,7 @@ export function TransactionsView() {
             {/* Kategori */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold text-foreground">
-                Kategori
+                {t.categoryLabel}
               </span>
               <Select
                 value={categoryFilter}
@@ -1470,7 +1500,7 @@ export function TransactionsView() {
                 disabled={typeFilter === "transfer"}
               >
                 <SelectTrigger
-                  aria-label="Filter kategori mobile"
+                  aria-label={t.filterCategoryMobileAria}
                   className="w-full h-10 rounded-xl border-outline-variant bg-background px-3.5 text-sm font-medium"
                 >
                   <SelectValue>
@@ -1489,14 +1519,14 @@ export function TransactionsView() {
                     ) : (
                       <span className="text-muted-foreground">
                         {typeFilter === "transfer"
-                          ? "Tanpa Kategori (Transfer)"
-                          : "Semua Kategori"}
+                          ? t.noCategoryTransfer
+                          : t.allCategories}
                       </span>
                     )}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent align="start" alignItemWithTrigger={false}>
-                  <SelectItem value="all">Semua Kategori</SelectItem>
+                  <SelectItem value="all">{t.allCategories}</SelectItem>
                   {filterableCategories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       <span className="flex items-center gap-2 min-w-0">
@@ -1512,7 +1542,7 @@ export function TransactionsView() {
                         </span>
                         <span className="truncate">
                           {c.name}
-                          {c.is_archived ? " (Arsip)" : ""}
+                          {c.is_archived ? t.archivedSuffix : ""}
                         </span>
                       </span>
                     </SelectItem>
@@ -1535,7 +1565,7 @@ export function TransactionsView() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Reset</span>
+                  <span>{messages.common.reset}</span>
                 </Button>
               )}
               <Button
@@ -1543,7 +1573,7 @@ export function TransactionsView() {
                 onClick={() => setFilterSheetOpen(false)}
                 className="flex-1 h-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold cursor-pointer"
               >
-                Tampilkan {summary.count} Transaksi
+                {interpolate(t.showCountCta, { count: summary.count })}
               </Button>
             </div>
           </div>
@@ -1576,9 +1606,9 @@ export function TransactionsView() {
         onOpenChange={(open) => {
           if (!open) setConfirmTx(null);
         }}
-        title="Hapus transaksi ini?"
+        title={t.deleteDialogTitle}
         description={confirmSummaryText}
-        confirmLabel="Hapus Transaksi"
+        confirmLabel={t.deleteDialogConfirm}
         variant="destructive"
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}

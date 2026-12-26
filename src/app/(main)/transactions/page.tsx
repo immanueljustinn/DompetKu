@@ -6,7 +6,7 @@ import {
 } from "@/components/transactions/transactions-view";
 
 export const metadata: Metadata = {
-  title: "Transaksi — DompetKu",
+  title: "Transaksi",
   description:
     "Riwayat lengkap pemasukan, pengeluaran, dan transfer antar dompet dengan filter bulan kalender serta pencarian catatan.",
 };

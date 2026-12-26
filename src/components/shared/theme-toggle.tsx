@@ -8,6 +8,7 @@ import {
   SNAPPY_SPRING,
 } from "@/components/motion/motion-primitives";
 import { useThemeTransition } from "@/components/shared/use-theme-transition";
+import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 
 interface ThemeToggleProps {
@@ -19,6 +20,7 @@ const emptySubscribe = () => () => {};
 
 export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
   const { resolvedTheme, setThemeWithTransition } = useThemeTransition();
+  const { messages } = useLanguage();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -37,8 +39,10 @@ export function ThemeToggle({ className, size = "md" }: ThemeToggleProps) {
       }
       whileTap={{ scale: 0.9 }}
       transition={SNAPPY_SPRING}
-      aria-label="Ubah tema terang atau gelap"
-      title={isDark ? "Beralih ke Mode Terang" : "Beralih ke Mode Gelap"}
+      aria-label={messages.shell.themeToggleAria}
+      title={
+        isDark ? messages.shell.switchToLight : messages.shell.switchToDark
+      }
       className={cn(
         "relative inline-flex items-center justify-center overflow-hidden rounded-full border border-outline-variant bg-surface-container-low text-foreground transition-colors duration-150 hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer",
         size === "sm" ? "w-9 h-9" : "w-10 h-10",

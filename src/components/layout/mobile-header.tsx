@@ -9,6 +9,7 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { getPageTitleByPath } from "@/components/layout/nav-items";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,8 @@ interface MobileHeaderProps {
 export function MobileHeader({ userInitials }: MobileHeaderProps) {
   const pathname = usePathname();
   const { mode, user } = useFinance();
-  const pageTitle = getPageTitleByPath(pathname);
+  const { messages } = useLanguage();
+  const pageTitle = getPageTitleByPath(pathname, messages);
 
   return (
     <header className="lg:hidden sticky top-0 z-30 h-14 border-b border-outline-variant bg-surface-container-low/95 backdrop-blur-sm">
@@ -40,14 +42,14 @@ export function MobileHeader({ userInitials }: MobileHeaderProps) {
           <ThemeToggle size="sm" />
           <Link
             href="/settings"
-            aria-label="Buka Pengaturan Akun"
+            aria-label={messages.shell.openSettingsAria}
             className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Avatar size="default">
               {mode === "supabase" && user?.avatarUrl ? (
                 <AvatarImage
                   src={user.avatarUrl}
-                  alt={user.fullName ?? "Profil pengguna"}
+                  alt={user.fullName ?? messages.shell.userProfileAlt}
                 />
               ) : null}
               <AvatarFallback

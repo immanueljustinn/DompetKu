@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useLanguage } from "@/components/providers/language-provider";
 import { formatRupiah, type FormatRupiahOptions } from "@/lib/format";
 
 export const BALANCE_VISIBILITY_STORAGE_KEY = "dompetku_hide_balance_v1";
@@ -104,19 +105,21 @@ export function useBalanceVisibility(): UseBalanceVisibilityResult {
 }
 
 /**
- * Helper formatter Rupiah yang otomatis menyensor nominal saat mode privasi aktif.
+ * Helper formatter Rupiah yang otomatis menyensor nominal saat mode privasi aktif
+ * dan mengikuti bahasa aktif untuk format compact.
  */
 export function useFormatRupiah() {
   const { isHidden } = useBalanceVisibility();
+  const { locale } = useLanguage();
 
   const fmt = React.useCallback(
     (amount: number, options?: FormatRupiahOptions): string => {
       if (isHidden) {
         return options?.compact ? MASKED_RUPIAH_COMPACT : MASKED_RUPIAH;
       }
-      return formatRupiah(amount, options);
+      return formatRupiah(amount, { locale, ...options });
     },
-    [isHidden]
+    [isHidden, locale]
   );
 
   return { formatAmount: fmt, isHidden };

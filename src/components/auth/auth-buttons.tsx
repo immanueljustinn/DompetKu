@@ -11,6 +11,7 @@ import {
   TACTILE_TAP,
 } from "@/components/motion/motion-primitives";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -39,18 +40,20 @@ interface GoogleSignInButtonProps {
 
 export function GoogleSignInButton({
   nextPath = "/dashboard",
-  label = "Masuk dengan Google",
+  label,
   variant = "primary",
   size = "md",
   className,
 }: GoogleSignInButtonProps) {
+  const { messages } = useLanguage();
+  const a = messages.auth;
+  const resolvedLabel = label ?? a.googleDefaultLabel;
   const [isLoading, setIsLoading] = React.useState(false);
 
   const handleGoogleSignIn = async () => {
     if (!isSupabaseConfigured()) {
-      toast.error("Konfigurasi Supabase belum lengkap.", {
-        description:
-          "Pastikan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY sudah diisi di .env.local, atau gunakan Mode Demo.",
+      toast.error(a.supabaseConfigErrorTitle, {
+        description: a.supabaseConfigErrorDesc,
       });
       return;
     }
@@ -78,11 +81,9 @@ export function GoogleSignInButton({
       }
     } catch (err) {
       setIsLoading(false);
-      toast.error("Gagal memulai login Google.", {
+      toast.error(a.googleLoginErrorTitle, {
         description:
-          err instanceof Error
-            ? err.message
-            : "Periksa konfigurasi Google OAuth di Supabase Dashboard.",
+          err instanceof Error ? err.message : a.googleLoginErrorDesc,
       });
     }
   };
@@ -109,7 +110,7 @@ export function GoogleSignInButton({
       ) : (
         <GoogleIcon />
       )}
-      <span>{isLoading ? "Menghubungkan..." : label}</span>
+      <span>{isLoading ? a.googleConnecting : resolvedLabel}</span>
     </motion.button>
   );
 }
@@ -122,25 +123,28 @@ interface DemoModeButtonProps {
 }
 
 export function DemoModeButton({
-  label = "Coba Mode Demo",
+  label,
   variant = "secondary",
   size = "md",
   className,
 }: DemoModeButtonProps) {
   const router = useRouter();
   const { enterDemoMode } = useFinance();
+  const { messages } = useLanguage();
+  const a = messages.auth;
+  const resolvedLabel = label ?? a.demoDefaultLabel;
   const [isLoading, setIsLoading] = React.useState(false);
 
   const handleEnterDemo = async () => {
     setIsLoading(true);
     try {
       await enterDemoMode();
-      toast.success("Mode Demo aktif", {
-        description: "Data contoh disimpan lokal di browser dan bisa direset kapan saja.",
+      toast.success(a.demoSuccessTitle, {
+        description: a.demoSuccessDesc,
       });
       router.push("/dashboard");
     } catch {
-      toast.error("Gagal mengaktifkan Mode Demo. Silakan coba lagi.");
+      toast.error(a.demoErrorTitle);
     } finally {
       setIsLoading(false);
     }
@@ -175,7 +179,7 @@ export function DemoModeButton({
           aria-hidden="true"
         />
       )}
-      <span>{isLoading ? "Memuat Data Demo..." : label}</span>
+      <span>{isLoading ? a.demoLoading : resolvedLabel}</span>
     </motion.button>
   );
 }

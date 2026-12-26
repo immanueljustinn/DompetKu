@@ -8,6 +8,7 @@ import {
   hasDemoModeCookie,
   useFinance,
 } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { DemoModeBanner } from "@/components/layout/demo-mode-banner";
 import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
@@ -33,6 +34,7 @@ function getUserInitials(
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { messages } = useLanguage();
   const {
     mode,
     user,
@@ -126,9 +128,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
 
           <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-24 lg:pb-6 border-t border-outline-variant/60 flex items-center justify-center sm:justify-between gap-1 text-xs font-medium text-muted-foreground">
-            <p className="sm:hidden">DompetKu &bull; Dibuat oleh tinzz</p>
-            <p className="hidden sm:block">DompetKu</p>
-            <p className="hidden sm:block">Dibuat oleh tinzz</p>
+            <p className="sm:hidden">
+              {messages.common.appName} &bull; {messages.common.madeBy}
+            </p>
+            <p className="hidden sm:block">{messages.common.appName}</p>
+            <p className="hidden sm:block">{messages.common.madeBy}</p>
           </footer>
         </div>
 

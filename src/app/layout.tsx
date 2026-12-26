@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit, Hanken_Grotesk, Source_Code_Pro } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { LanguageProvider } from "@/components/providers/language-provider";
 import { FinanceDataProvider } from "@/components/providers/finance-provider";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import "./globals.css";
@@ -28,7 +29,7 @@ const sourceCodePro = Source_Code_Pro({
 
 export const metadata: Metadata = {
   title: {
-    default: "DompetKu — Catatan Keuangan Pribadi",
+    default: "DompetKu | Catatan Keuangan Pribadi",
     template: "%s | DompetKu",
   },
   description:
@@ -55,9 +56,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           defaultTheme="system"
           enableSystem
         >
-          <FinanceDataProvider>
-            <MotionProvider>{children}</MotionProvider>
-          </FinanceDataProvider>
+          <LanguageProvider>
+            <FinanceDataProvider>
+              <MotionProvider>{children}</MotionProvider>
+            </FinanceDataProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

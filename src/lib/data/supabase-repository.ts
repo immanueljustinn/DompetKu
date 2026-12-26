@@ -762,7 +762,7 @@ export class SupabaseRepository implements FinanceRepository {
       category_id: schedule.category_id,
       date: txDate,
       note: schedule.note
-        ? `${schedule.title} — ${schedule.note}`
+        ? `${schedule.title} | ${schedule.note}`
         : schedule.title,
       recurring_id: schedule.id,
     });

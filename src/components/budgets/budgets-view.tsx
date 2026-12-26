@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BudgetFormDialog } from "@/components/budgets/budget-form-dialog";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
@@ -39,6 +40,7 @@ import {
   formatRupiah as formatRupiahRaw,
   getPreviousMonthKey,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   Budget,
@@ -81,11 +83,12 @@ const HEALTH_STYLE: Record<
 };
 
 export function BudgetsSkeleton() {
+  const { messages } = useLanguage();
   return (
     <div
       className="flex flex-col gap-6"
       aria-busy="true"
-      aria-label="Memuat anggaran bulanan"
+      aria-label={messages.budgets.loadingAria}
     >
       <Skeleton className="h-36 w-full rounded-2xl" />
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -116,6 +119,8 @@ export function BudgetsView() {
 
   const currentMonthKey = useCurrentMonthKey();
   const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
+  const { locale, messages } = useLanguage();
+  const b = messages.budgets;
   const [selectedMonth, setSelectedMonth] = React.useState<string | null>(null);
 
   const [formOpen, setFormOpen] = React.useState(false);
@@ -136,12 +141,12 @@ export function BudgetsView() {
   );
 
   const monthLabel = React.useMemo(
-    () => formatMonthLabel(effectiveMonth),
-    [effectiveMonth]
+    () => formatMonthLabel(effectiveMonth, locale),
+    [effectiveMonth, locale]
   );
   const previousMonthLabel = React.useMemo(
-    () => formatMonthLabel(previousMonthKey),
-    [previousMonthKey]
+    () => formatMonthLabel(previousMonthKey, locale),
+    [previousMonthKey, locale]
   );
 
   const budgetProgressItems = React.useMemo(
@@ -249,12 +254,17 @@ export function BudgetsView() {
   const handleCopyFromPreviousMonth = async () => {
     if (isCopying) return;
     if (previousMonthTotalCount === 0) {
-      toast.info(`Belum ada anggaran pada ${previousMonthLabel} untuk disalin.`);
+      toast.info(
+        interpolate(b.toastNoPrevBudgets, { prevMonth: previousMonthLabel })
+      );
       return;
     }
     if (copyableCount === 0) {
       toast.info(
-        `Semua anggaran dari ${previousMonthLabel} sudah ada di ${monthLabel}.`
+        interpolate(b.toastAllCopied, {
+          prevMonth: previousMonthLabel,
+          month: monthLabel,
+        })
       );
       return;
     }
@@ -267,17 +277,16 @@ export function BudgetsView() {
       );
       if (copied.length > 0) {
         toast.success(
-          `${copied.length} anggaran berhasil disalin dari ${previousMonthLabel}.`
+          interpolate(b.toastCopiedCount, {
+            count: copied.length,
+            prevMonth: previousMonthLabel,
+          })
         );
       } else {
-        toast.info(`Tidak ada anggaran baru yang perlu disalin.`);
+        toast.info(b.toastNoneToCopy);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : "Gagal menyalin anggaran dari bulan lalu."
-      );
+      toast.error(err instanceof Error ? err.message : b.toastCopyError);
     } finally {
       setIsCopying(false);
     }
@@ -288,17 +297,24 @@ export function BudgetsView() {
     setIsDeleting(true);
     try {
       await deleteBudget(confirmItem.budget.id);
-      const name = confirmItem.category?.name ?? "kategori";
-      toast.success(`Anggaran "${name}" pada ${monthLabel} berhasil dihapus.`);
+      const name = confirmItem.category?.name ?? messages.nav.categories.label;
+      toast.success(
+        interpolate(b.toastDeleted, { name, month: monthLabel })
+      );
       setConfirmItem(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal menghapus anggaran."
-      );
+      toast.error(err instanceof Error ? err.message : b.toastDeleteError);
     } finally {
       setIsDeleting(false);
     }
   };
+
+  const getHealthLabel = (status: BudgetHealthStatus) =>
+    status === "safe"
+      ? b.statusSafe
+      : status === "warning"
+        ? b.statusWarning
+        : b.statusExceeded;
 
   const summaryHealth = HEALTH_STYLE[summary.status];
   const SummaryIcon = summaryHealth.icon;
@@ -309,11 +325,9 @@ export function BudgetsView() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Anggaran
+            {b.title}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Atur batas pengeluaran bulanan per kategori dan pantau realisasinya.
-          </p>
+          <p className="text-sm text-muted-foreground">{b.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -326,7 +340,10 @@ export function BudgetsView() {
                 variant="outline"
                 disabled={isCopying}
                 onClick={() => void handleCopyFromPreviousMonth()}
-                title={`Salin anggaran dari ${previousMonthLabel} ke ${monthLabel}`}
+                title={interpolate(b.copyFromPrevTitle, {
+                  prevMonth: previousMonthLabel,
+                  month: monthLabel,
+                })}
                 className="rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low hover:bg-surface-container-high h-10 px-4 cursor-pointer"
               >
                 {isCopying ? (
@@ -338,7 +355,7 @@ export function BudgetsView() {
                     aria-hidden="true"
                   />
                 )}
-                <span>Salin dari Bulan Lalu</span>
+                <span>{b.copyFromPrev}</span>
               </Button>
             )}
 
@@ -349,7 +366,7 @@ export function BudgetsView() {
             className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 cursor-pointer"
           >
             <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Tambah Anggaran</span>
+            <span>{b.addBudget}</span>
           </Button>
         </div>
       </header>
@@ -366,15 +383,15 @@ export function BudgetsView() {
           <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1 rounded-full bg-income-container/70 text-on-income-container px-2.5 py-1">
               <CheckCircle2 className="size-3" strokeWidth={2} aria-hidden="true" />
-              Aman &lt;80%
+              {b.legendSafe}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-warning-container/80 text-on-warning-container px-2.5 py-1">
               <AlertTriangle className="size-3" strokeWidth={2} aria-hidden="true" />
-              80–99%
+              {b.legendWarning}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-danger-container/80 text-on-danger-container px-2.5 py-1">
               <AlertOctagon className="size-3" strokeWidth={2} aria-hidden="true" />
-              &ge;100%
+              {b.legendExceeded}
             </span>
           </div>
         </div>
@@ -398,12 +415,10 @@ export function BudgetsView() {
           </span>
           <div className="space-y-1 max-w-md">
             <h2 className="font-display text-lg font-semibold text-foreground">
-              Belum ada anggaran di {monthLabel}
+              {interpolate(b.emptyTitle, { month: monthLabel })}
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Mulai kendalikan pengeluaran bulanan dengan menambahkan batas
-              nominal pada kategori pengeluaran Anda. Transaksi transfer tidak
-              dihitung ke dalam realisasi anggaran.
+              {b.emptyDesc}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -413,7 +428,7 @@ export function BudgetsView() {
               className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 cursor-pointer"
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              <span>Tambah Anggaran</span>
+              <span>{b.addBudget}</span>
             </Button>
             {copyableCount > 0 && (
               <Button
@@ -425,7 +440,9 @@ export function BudgetsView() {
               >
                 <Copy className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  Salin anggaran dari {previousMonthLabel}
+                  {interpolate(b.copyFromMonthCta, {
+                    prevMonth: previousMonthLabel,
+                  })}
                 </span>
               </Button>
             )}
@@ -435,14 +452,14 @@ export function BudgetsView() {
         <>
           {/* Ringkasan Total Anggaran */}
           <section
-            aria-label="Ringkasan total anggaran"
+            aria-label={b.summaryAria}
             className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-5"
           >
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
               <div className="flex flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs sm:text-sm font-medium text-muted-foreground">
-                    Total Terpakai ({monthLabel})
+                    {interpolate(b.totalSpentLabel, { month: monthLabel })}
                   </span>
                   <span
                     className={cn(
@@ -456,7 +473,7 @@ export function BudgetsView() {
                       aria-hidden="true"
                     />
                     <span>
-                      {summaryHealth.label} • {summary.percentage}%
+                      {getHealthLabel(summary.status)} • {summary.percentage}%
                     </span>
                   </span>
                 </div>
@@ -478,8 +495,8 @@ export function BudgetsView() {
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs text-muted-foreground">
                     {summary.remaining >= 0
-                      ? "Sisa Anggaran"
-                      : "Melebihi Anggaran"}
+                      ? b.remainingLabel
+                      : b.exceededLabel}
                   </span>
                   <span
                     className={cn(
@@ -500,15 +517,19 @@ export function BudgetsView() {
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-semibold tabular-nums">
                   <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-foreground">
                     <span className="size-2 rounded-full bg-income" />
-                    {summary.safeCount} Aman
+                    {interpolate(b.safeCount, { count: summary.safeCount })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-foreground">
                     <span className="size-2 rounded-full bg-warning" />
-                    {summary.warningCount} Mendekati
+                    {interpolate(b.warningCount, {
+                      count: summary.warningCount,
+                    })}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-foreground">
                     <span className="size-2 rounded-full bg-danger" />
-                    {summary.exceededCount} Melebihi
+                    {interpolate(b.exceededCount, {
+                      count: summary.exceededCount,
+                    })}
                   </span>
                 </div>
               </div>
@@ -518,28 +539,30 @@ export function BudgetsView() {
             <div className="flex flex-col gap-1.5">
               <AnimatedProgressBar
                 value={summary.percentage}
-                label="Progres total anggaran bulan ini"
+                label={b.overallProgressAria}
                 className="h-3 bg-surface-container-highest"
                 barClassName={summaryHealth.barClass}
               />
               <p className="hidden sm:block text-xs text-muted-foreground">
-                Realisasi dihitung hanya dari transaksi{" "}
-                <span className="font-medium text-foreground">Pengeluaran</span>{" "}
-                di bulan {monthLabel} (transfer antar dompet dikecualikan).
+                {b.realizationNotePrefix}{" "}
+                <span className="font-medium text-foreground">
+                  {messages.enums.transactionType.expense}
+                </span>{" "}
+                {b.realizationNoteMiddle} {monthLabel} {b.realizationNoteSuffix}
               </p>
             </div>
           </section>
 
           {/* Grid Kartu Anggaran per Kategori */}
           <section
-            aria-label="Daftar anggaran per kategori"
+            aria-label={b.listAria}
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
           >
             <AnimatePresence mode="popLayout" initial={false}>
             {budgetProgressItems.map((item) => {
               const health = HEALTH_STYLE[item.status];
               const StatusIcon = health.icon;
-              const categoryName = item.category?.name ?? "Kategori Dihapus";
+              const categoryName = item.category?.name ?? b.deletedCategory;
               const categoryColor = item.category?.color ?? "#6E655F";
               const categoryIcon = item.category?.icon ?? "tag";
 
@@ -578,7 +601,7 @@ export function BudgetsView() {
                             variant="outline"
                             className="mt-0.5 text-[10px] border-outline-variant text-muted-foreground"
                           >
-                            Arsip
+                            {b.archivedBadge}
                           </Badge>
                         )}
                       </div>
@@ -606,20 +629,24 @@ export function BudgetsView() {
                         {formatRupiah(item.spent)}
                       </span>
                       <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                        dari {formatRupiah(item.budget.amount)}
+                        {interpolate(b.ofAmount, {
+                          amount: formatRupiah(item.budget.amount),
+                        })}
                       </span>
                     </div>
 
                     <AnimatedProgressBar
                       value={item.percentage}
-                      label={`Progres anggaran ${categoryName}`}
+                      label={interpolate(b.categoryProgressAria, {
+                        name: categoryName,
+                      })}
                       className="h-2.5 bg-surface-container-highest"
                       barClassName={health.barClass}
                     />
 
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted-foreground">
-                        {health.label}
+                        {getHealthLabel(item.status)}
                       </span>
                       <span
                         className={cn(
@@ -628,8 +655,12 @@ export function BudgetsView() {
                         )}
                       >
                         {item.remaining >= 0
-                          ? `Sisa ${formatRupiah(item.remaining)}`
-                          : `Lebih ${formatRupiah(Math.abs(item.remaining))}`}
+                          ? interpolate(b.remainingAmount, {
+                              amount: formatRupiah(item.remaining),
+                            })
+                          : interpolate(b.overAmount, {
+                              amount: formatRupiah(Math.abs(item.remaining)),
+                            })}
                       </span>
                     </div>
                   </div>
@@ -648,14 +679,16 @@ export function BudgetsView() {
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span>Edit</span>
+                      <span>{messages.common.edit}</span>
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => setConfirmItem(item)}
-                      aria-label={`Hapus anggaran ${categoryName}`}
+                      aria-label={interpolate(b.deleteBudgetAria, {
+                        name: categoryName,
+                      })}
                       className="rounded-full h-9 sm:h-8 px-3 text-xs text-danger hover:bg-danger-container/60 hover:text-on-danger-container cursor-pointer"
                     >
                       <Trash2
@@ -663,7 +696,7 @@ export function BudgetsView() {
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span>Hapus</span>
+                      <span>{messages.common.delete}</span>
                     </Button>
                   </div>
                 </motion.article>
@@ -677,16 +710,17 @@ export function BudgetsView() {
       {/* Kategori Pengeluaran Aktif Belum Dianggarkan */}
       {!isLoading && currentMonthKey && unbudgetedExpenses.length > 0 && (
         <section
-          aria-label="Kategori pengeluaran belum dianggarkan"
+          aria-label={b.unbudgetedAria}
           className="rounded-2xl border border-outline-variant bg-surface-container-low/70 p-5 flex flex-col gap-4"
         >
           <div className="flex flex-col gap-0.5">
             <h2 className="font-display text-base font-semibold text-foreground">
-              Pengeluaran Belum Dianggarkan ({unbudgetedExpenses.length})
+              {interpolate(b.unbudgetedTitle, {
+                count: unbudgetedExpenses.length,
+              })}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Kategori di bawah ini memiliki transaksi pengeluaran pada{" "}
-              {monthLabel} tetapi belum memiliki batas anggaran.
+              {interpolate(b.unbudgetedDesc, { month: monthLabel })}
             </p>
           </div>
 
@@ -723,7 +757,7 @@ export function BudgetsView() {
                   onClick={() => handleOpenCreate(entry.category.id)}
                   className="shrink-0 rounded-full border-outline-variant h-9 sm:h-8 px-3 text-xs cursor-pointer"
                 >
-                  Atur
+                  {b.setAction}
                 </Button>
               </div>
             ))}
@@ -746,26 +780,26 @@ export function BudgetsView() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setConfirmItem(null);
         }}
-        title="Hapus Anggaran?"
+        title={b.confirmDeleteTitle}
         description={
           confirmItem ? (
             <>
-              Anggaran kategori{" "}
+              {b.confirmDeleteDescPrefix}{" "}
               <span className="font-semibold text-foreground">
-                {confirmItem.category?.name ?? "ini"}
+                {confirmItem.category?.name ?? b.thisCategoryFallback}
               </span>{" "}
-              untuk bulan{" "}
+              {b.confirmDeleteDescMonth}{" "}
               <span className="font-semibold text-foreground">
                 {monthLabel}
               </span>{" "}
-              ({formatRupiahRaw(confirmItem.budget.amount)}) akan dihapus. Riwayat
-              transaksi tidak ikut terhapus.
+              ({formatRupiahRaw(confirmItem.budget.amount)}){" "}
+              {b.confirmDeleteDescSuffix}
             </>
           ) : (
             ""
           )
         }
-        confirmLabel="Hapus"
+        confirmLabel={messages.common.delete}
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
       />

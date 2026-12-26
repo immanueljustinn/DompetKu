@@ -1,4 +1,5 @@
 import { formatDateISO, formatDateLong, formatMonthLabel } from "@/lib/format";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n";
 import type {
   Budget,
   Category,
@@ -26,19 +27,8 @@ export interface ExportXlsxPayload {
   recurringSchedules: RecurringSchedule[];
   /** Opsional: "all" (default) atau kunci bulan "YYYY-MM" */
   monthFilter?: string;
+  locale?: Locale;
 }
-
-const TRANSACTION_TYPE_LABEL: Record<Transaction["type"], string> = {
-  income: "Pemasukan",
-  expense: "Pengeluaran",
-  transfer: "Transfer",
-};
-
-const WALLET_TYPE_LABEL: Record<Wallet["type"], string> = {
-  cash: "Tunai",
-  bank: "Rekening Bank",
-  ewallet: "E-Wallet",
-};
 
 const IDR_FORMAT = '"Rp "#,##0;-"Rp "#,##0;"Rp "0';
 
@@ -132,18 +122,33 @@ export async function exportFinanceToXlsx(
   payload: ExportXlsxPayload
 ): Promise<string> {
   const { default: writeXlsxFile } = await import("write-excel-file/browser");
+  const locale = payload.locale ?? DEFAULT_LOCALE;
+  const messages = getMessages(locale);
+  const isEn = locale === "en";
+
+  const txTypeLabel: Record<Transaction["type"], string> = {
+    income: messages.enums.transactionType.income,
+    expense: messages.enums.transactionType.expense,
+    transfer: messages.enums.transactionType.transfer,
+  };
+
+  const walletTypeLabel: Record<Wallet["type"], string> = {
+    cash: messages.enums.walletTypeFull.cash,
+    bank: messages.enums.walletTypeFull.bank,
+    ewallet: messages.enums.walletTypeFull.ewallet,
+  };
 
   const today = formatDateISO();
-  const todayLabel = formatDateLong(today);
+  const todayLabel = formatDateLong(today, locale);
   const monthFilter = payload.monthFilter && payload.monthFilter !== "all"
     ? payload.monthFilter
     : null;
   const periodLabel = monthFilter
-    ? formatMonthLabel(monthFilter)
-    : "Semua Bulan";
+    ? formatMonthLabel(monthFilter, locale)
+    : messages.date.allMonths;
   const filename = monthFilter
-    ? `dompetku-laporan-${monthFilter}.xlsx`
-    : `dompetku-laporan-${today}.xlsx`;
+    ? `dompetku-${isEn ? "report" : "laporan"}-${monthFilter}.xlsx`
+    : `dompetku-${isEn ? "report" : "laporan"}-${today}.xlsx`;
 
   const walletMap = new Map(payload.wallets.map((w) => [w.id, w.name]));
   const categoryMap = new Map(payload.categories.map((c) => [c.id, c.name]));
@@ -176,7 +181,9 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: `DompetKu — Laporan Riwayat Transaksi (${periodLabel})`,
+        value: isEn
+          ? `DompetKu | Transaction History Report (${periodLabel})`
+          : `DompetKu | Laporan Riwayat Transaksi (${periodLabel})`,
         fontWeight: "bold",
         fontSize: 14,
         textColor: COLORS.titleText,
@@ -188,7 +195,9 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: `Diekspor pada ${todayLabel} • ${sortedTransactions.length} transaksi • Gunakan dropdown filter pada kolom Bulan, Tipe, dan Dompet Asal untuk menyaring data`,
+        value: isEn
+          ? `Exported on ${todayLabel} • ${sortedTransactions.length} transactions • Use the filter dropdowns on Month, Type, and Source Wallet to filter rows`
+          : `Diekspor pada ${todayLabel} • ${sortedTransactions.length} transaksi • Gunakan dropdown filter pada kolom Bulan, Tipe, dan Dompet Asal untuk menyaring data`,
         fontStyle: "italic",
         fontSize: 10,
         textColor: COLORS.mutedText,
@@ -200,17 +209,17 @@ export async function exportFinanceToXlsx(
     [],
     [
       makeHeaderCell("No", "center"), // A (1)
-      makeHeaderCell("Bulan", "left"), // B (2) - AutoFilter
-      makeHeaderCell("Tipe", "center"), // C (3) - AutoFilter
-      makeHeaderCell("Dompet Asal", "left"), // D (4) - AutoFilter
-      makeHeaderCell("Tanggal", "center"), // E (5)
-      makeHeaderCell("Kategori", "left"), // F (6)
-      makeHeaderCell("Dompet Tujuan", "left"), // G (7)
-      makeHeaderCell("Pemasukan", "right"), // H (8)
-      makeHeaderCell("Pengeluaran", "right"), // I (9)
-      makeHeaderCell("Transfer", "right"), // J (10)
-      makeHeaderCell("Catatan", "left"), // K (11)
-      makeHeaderCell("Sumber", "left"), // L (12)
+      makeHeaderCell(messages.export.colMonth, "left"), // B (2) - AutoFilter
+      makeHeaderCell(messages.export.colType, "center"), // C (3) - AutoFilter
+      makeHeaderCell(isEn ? "Source Wallet" : "Dompet Asal", "left"), // D (4) - AutoFilter
+      makeHeaderCell(messages.export.colDate, "center"), // E (5)
+      makeHeaderCell(messages.export.colCategory, "left"), // F (6)
+      makeHeaderCell(messages.export.colDestWallet, "left"), // G (7)
+      makeHeaderCell(messages.export.colIncome, "right"), // H (8)
+      makeHeaderCell(messages.export.colExpense, "right"), // I (9)
+      makeHeaderCell(messages.export.transferLabel, "right"), // J (10)
+      makeHeaderCell(messages.export.colNote, "left"), // K (11)
+      makeHeaderCell(isEn ? "Source" : "Sumber", "left"), // L (12)
     ],
   ];
 
@@ -234,18 +243,20 @@ export async function exportFinanceToXlsx(
       height: rowHeight,
     };
 
-    const monthText = formatMonthLabel(tx.date.slice(0, 7));
+    const monthText = formatMonthLabel(tx.date.slice(0, 7), locale);
     const sourceWallet = walletMap.get(tx.wallet_id) ?? "-";
     const targetWallet = tx.to_wallet_id
       ? walletMap.get(tx.to_wallet_id) ?? "-"
       : "-";
     const categoryName = isTransfer
-      ? "Transfer Antar Dompet"
+      ? isEn
+        ? "Wallet Transfer"
+        : "Transfer Antar Dompet"
       : tx.category_id
-        ? categoryMap.get(tx.category_id) ?? "Tanpa Kategori"
-        : "Tanpa Kategori";
+        ? categoryMap.get(tx.category_id) ?? messages.common.uncategorized
+        : messages.common.uncategorized;
     const sourceLabel = tx.recurring_id
-      ? `Jadwal Rutin: ${recurringMap.get(tx.recurring_id) ?? "Rutin"}`
+      ? `${messages.nav.recurring.label}: ${recurringMap.get(tx.recurring_id) ?? messages.nav.recurring.shortLabel}`
       : "Manual";
 
     const typeColor = isTransfer
@@ -271,7 +282,7 @@ export async function exportFinanceToXlsx(
       {
         ...baseStyle,
         type: String,
-        value: TRANSACTION_TYPE_LABEL[tx.type],
+        value: txTypeLabel[tx.type],
         align: "center",
         fontWeight: "bold",
         textColor: typeColor,
@@ -375,14 +386,14 @@ export async function exportFinanceToXlsx(
       {
         ...summaryStyle,
         type: String,
-        value: "RINGKASAN",
+        value: isEn ? "SUMMARY" : "RINGKASAN",
         align: "center",
         textColor: COLORS.headerBg,
       },
       {
         ...summaryStyle,
         type: String,
-        value: "Total (Sesuai Filter)",
+        value: isEn ? "Total (Filtered)" : "Total (Sesuai Filter)",
         textColor: COLORS.titleText,
       },
       { ...summaryStyle, type: String, value: "" },
@@ -430,14 +441,16 @@ export async function exportFinanceToXlsx(
       {
         ...summaryStyle,
         type: String,
-        value: "ARUS KAS",
+        value: isEn ? "CASH FLOW" : "ARUS KAS",
         align: "center",
         textColor: COLORS.headerBg,
       },
       {
         ...summaryStyle,
         type: String,
-        value: "Arus Kas Bersih (Masuk - Keluar)",
+        value: isEn
+          ? "Net Cash Flow (Income - Expense)"
+          : "Arus Kas Bersih (Masuk - Keluar)",
         textColor: COLORS.titleText,
       },
       { ...summaryStyle, type: String, value: "" },
@@ -455,7 +468,9 @@ export async function exportFinanceToXlsx(
       {
         ...summaryStyle,
         type: String,
-        value: "Otomatis mengikuti filter (tanpa transfer)",
+        value: isEn
+          ? "Updates automatically with filter (excludes transfers)"
+          : "Otomatis mengikuti filter (tanpa transfer)",
         fontWeight: undefined,
         fontStyle: "italic",
         textColor: COLORS.mutedText,
@@ -480,7 +495,9 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: "DompetKu — Ringkasan Dompet",
+        value: isEn
+          ? "DompetKu | Wallets Summary"
+          : "DompetKu | Ringkasan Dompet",
         fontWeight: "bold",
         fontSize: 14,
         textColor: COLORS.titleText,
@@ -492,7 +509,7 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: `Per ${todayLabel}`,
+        value: isEn ? `As of ${todayLabel}` : `Per ${todayLabel}`,
         fontStyle: "italic",
         fontSize: 10,
         textColor: COLORS.mutedText,
@@ -504,10 +521,10 @@ export async function exportFinanceToXlsx(
     [],
     [
       makeHeaderCell("No", "center"),
-      makeHeaderCell("Nama Dompet", "left"),
-      makeHeaderCell("Jenis", "center"),
-      makeHeaderCell("Status", "center"),
-      makeHeaderCell("Saldo Saat Ini", "right"),
+      makeHeaderCell(messages.export.colWalletName, "left"),
+      makeHeaderCell(messages.export.colType, "center"),
+      makeHeaderCell(messages.export.colStatus, "center"),
+      makeHeaderCell(isEn ? "Current Balance" : "Saldo Saat Ini", "right"),
     ],
   ];
 
@@ -539,14 +556,16 @@ export async function exportFinanceToXlsx(
       {
         ...baseStyle,
         type: String,
-        value: WALLET_TYPE_LABEL[wallet.type],
+        value: walletTypeLabel[wallet.type],
         align: "center",
         textColor: COLORS.titleText,
       },
       {
         ...baseStyle,
         type: String,
-        value: wallet.is_archived ? "Diarsipkan" : "Aktif",
+        value: wallet.is_archived
+          ? messages.export.statusArchived
+          : messages.export.statusActive,
         align: "center",
         textColor: wallet.is_archived ? COLORS.mutedText : COLORS.incomeText,
       },
@@ -567,7 +586,7 @@ export async function exportFinanceToXlsx(
     {
       ...summaryStyle,
       type: String,
-      value: "Total Saldo Dompet Aktif",
+      value: isEn ? "Total Active Wallets Balance" : "Total Saldo Dompet Aktif",
       textColor: COLORS.titleText,
     },
     { ...summaryStyle, type: String, value: "" },
@@ -597,7 +616,9 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: `DompetKu — Daftar Anggaran Bulanan (${periodLabel})`,
+        value: isEn
+          ? `DompetKu | Monthly Budgets (${periodLabel})`
+          : `DompetKu | Daftar Anggaran Bulanan (${periodLabel})`,
         fontWeight: "bold",
         fontSize: 14,
         textColor: COLORS.titleText,
@@ -609,7 +630,7 @@ export async function exportFinanceToXlsx(
     [
       {
         type: String,
-        value: `Diekspor pada ${todayLabel}`,
+        value: isEn ? `Exported on ${todayLabel}` : `Diekspor pada ${todayLabel}`,
         fontStyle: "italic",
         fontSize: 10,
         textColor: COLORS.mutedText,
@@ -621,9 +642,9 @@ export async function exportFinanceToXlsx(
     [],
     [
       makeHeaderCell("No", "center"),
-      makeHeaderCell("Bulan", "left"),
-      makeHeaderCell("Kategori", "left"),
-      makeHeaderCell("Batas Anggaran", "right"),
+      makeHeaderCell(messages.export.colMonth, "left"),
+      makeHeaderCell(messages.export.colCategory, "left"),
+      makeHeaderCell(messages.export.colLimit, "right"),
     ],
   ];
 
@@ -648,13 +669,13 @@ export async function exportFinanceToXlsx(
       {
         ...baseStyle,
         type: String,
-        value: formatMonthLabel(budget.month),
+        value: formatMonthLabel(budget.month, locale),
         textColor: COLORS.titleText,
       },
       {
         ...baseStyle,
         type: String,
-        value: categoryMap.get(budget.category_id) ?? "Kategori",
+        value: categoryMap.get(budget.category_id) ?? messages.export.colCategory,
         textColor: COLORS.titleText,
       },
       {
@@ -671,7 +692,7 @@ export async function exportFinanceToXlsx(
 
   const sheets: Sheet<File | Blob | ArrayBuffer>[] = [
     {
-      sheet: "Transaksi",
+      sheet: messages.export.sheetTransactions,
       data: txRows,
       stickyRowsCount: txHeaderRowIndex,
       autoFilter: hasTxRows
@@ -697,7 +718,7 @@ export async function exportFinanceToXlsx(
       ],
     },
     {
-      sheet: "Dompet",
+      sheet: messages.export.sheetWallets,
       data: walletRows,
       stickyRowsCount: 4,
       columns: [
@@ -709,7 +730,7 @@ export async function exportFinanceToXlsx(
       ],
     },
     {
-      sheet: "Anggaran",
+      sheet: messages.export.sheetBudgets,
       data: budgetRows,
       stickyRowsCount: 4,
       autoFilter:

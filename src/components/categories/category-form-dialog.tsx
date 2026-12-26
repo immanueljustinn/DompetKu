@@ -19,10 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { CATEGORY_ICON_OPTIONS, COLOR_PALETTE } from "@/lib/constants";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
-  categorySchema,
+  createCategorySchema,
   type CategoryFormValues,
 } from "@/lib/validations";
 import type { Category, CategoryType } from "@/types/finance";
@@ -49,10 +51,13 @@ export function CategoryFormDialog({
   onSuccess,
 }: CategoryFormDialogProps) {
   const { createCategory, updateCategory } = useFinance();
+  const { locale, messages } = useLanguage();
+  const c = messages.categories;
   const isEditing = Boolean(category);
+  const schema = React.useMemo(() => createCategorySchema(locale), [locale]);
 
   const form = useForm<CategoryFormValues>({
-    resolver: zodResolver(categorySchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: category?.name ?? "",
       type: category?.type ?? defaultType,
@@ -112,15 +117,14 @@ export function CategoryFormDialog({
         : await createCategory(values);
 
       toast.success(
-        isEditing
-          ? `Kategori "${saved.name}" berhasil diperbarui.`
-          : `Kategori "${saved.name}" berhasil ditambahkan.`
+        interpolate(isEditing ? c.toastUpdated : c.toastCreated, {
+          name: saved.name,
+        })
       );
       onOpenChange(false);
       onSuccess?.(saved);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Gagal menyimpan kategori.";
+      const message = err instanceof Error ? err.message : c.toastSaveError;
       form.setError("name", { message });
       toast.error(message);
     }
@@ -133,10 +137,10 @@ export function CategoryFormDialog({
       <DialogContent className="sm:max-w-md rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
         <DialogHeader className="gap-1">
           <DialogTitle className="font-display text-lg font-semibold text-foreground">
-            {isEditing ? "Edit Kategori" : "Tambah Kategori Baru"}
+            {isEditing ? c.formEditTitle : c.formCreateTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Buat kategori sesuai kebutuhanmu
+            {c.formSubtitle}
           </DialogDescription>
         </DialogHeader>
 
@@ -152,12 +156,12 @@ export function CategoryFormDialog({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">
-                  {watchedName?.trim() || "Nama Kategori"}
+                  {watchedName?.trim() || c.nameFallback}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {watchedType === "income"
-                    ? "Kategori Pemasukan"
-                    : "Kategori Pengeluaran"}
+                    ? c.incomeCategorySubtitle
+                    : c.expenseCategorySubtitle}
                 </p>
               </div>
             </div>
@@ -174,13 +178,13 @@ export function CategoryFormDialog({
               ) : (
                 <ArrowUpRight className="size-3" aria-hidden="true" />
               )}
-              {watchedType === "income" ? "Pemasukan" : "Pengeluaran"}
+              {messages.enums.categoryType[watchedType]}
             </span>
           </div>
 
           {/* Pilihan Tipe: Pengeluaran / Pemasukan */}
           <div className="space-y-1.5">
-            <Label>Tipe Kategori</Label>
+            <Label>{c.typeLabel}</Label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -196,7 +200,7 @@ export function CategoryFormDialog({
                 )}
               >
                 <ArrowUpRight className="size-4" aria-hidden="true" />
-                Pengeluaran
+                {messages.enums.categoryType.expense}
               </button>
               <button
                 type="button"
@@ -212,13 +216,13 @@ export function CategoryFormDialog({
                 )}
               >
                 <ArrowDownLeft className="size-4" aria-hidden="true" />
-                Pemasukan
+                {messages.enums.categoryType.income}
               </button>
             </div>
             {lockType && isEditing && (
               <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Lock className="size-3 shrink-0" aria-hidden="true" />
-                Tipe kategori dikunci karena sudah digunakan pada transaksi atau anggaran.
+                {c.typeLockedHint}
               </p>
             )}
             {form.formState.errors.type && (
@@ -230,13 +234,13 @@ export function CategoryFormDialog({
 
           {/* Nama Kategori */}
           <div className="space-y-1.5">
-            <Label htmlFor="category-name">Nama Kategori</Label>
+            <Label htmlFor="category-name">{c.nameLabel}</Label>
             <Input
               id="category-name"
               placeholder={
                 watchedType === "income"
-                  ? "Contoh: Dividen, Komisi, Uang Saku"
-                  : "Contoh: Pendidikan, Donasi, Langganan AI"
+                  ? c.namePlaceholderIncome
+                  : c.namePlaceholderExpense
               }
               aria-invalid={Boolean(form.formState.errors.name)}
               className="rounded-lg border-outline-variant"
@@ -251,7 +255,7 @@ export function CategoryFormDialog({
 
           {/* Pemilih Warna */}
           <div className="space-y-1.5">
-            <Label>Warna</Label>
+            <Label>{c.colorLabel}</Label>
             <div className="flex flex-wrap gap-2">
               {COLOR_PALETTE.map((swatch) => {
                 const isSelected =
@@ -261,7 +265,9 @@ export function CategoryFormDialog({
                     key={swatch.value}
                     type="button"
                     title={swatch.label}
-                    aria-label={`Pilih warna ${swatch.label}`}
+                    aria-label={interpolate(c.chooseColorAria, {
+                      label: swatch.label,
+                    })}
                     aria-pressed={isSelected}
                     onClick={() =>
                       form.setValue("color", swatch.value, {
@@ -284,7 +290,7 @@ export function CategoryFormDialog({
 
           {/* Pemilih Ikon */}
           <div className="space-y-1.5">
-            <Label>Ikon</Label>
+            <Label>{c.iconLabel}</Label>
             <div className="grid max-h-40 grid-cols-6 gap-1.5 overflow-y-auto rounded-xl border border-outline-variant p-2">
               {CATEGORY_ICON_OPTIONS.map((item) => {
                 const isSelected = watchedIcon === item.value;
@@ -293,7 +299,9 @@ export function CategoryFormDialog({
                     key={item.value}
                     type="button"
                     title={item.label}
-                    aria-label={`Pilih ikon ${item.label}`}
+                    aria-label={interpolate(c.chooseIconAria, {
+                      label: item.label,
+                    })}
                     aria-pressed={isSelected}
                     onClick={() =>
                       form.setValue("icon", item.value, {
@@ -322,7 +330,7 @@ export function CategoryFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
-              Batal
+              {messages.common.cancel}
             </Button>
             <Button
               type="submit"
@@ -333,10 +341,10 @@ export function CategoryFormDialog({
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               )}
               {isSubmitting
-                ? "Menyimpan..."
+                ? messages.common.saving
                 : isEditing
-                  ? "Simpan Perubahan"
-                  : "Simpan Kategori"}
+                  ? c.saveChanges
+                  : c.saveCategory}
             </Button>
           </DialogFooter>
         </form>

@@ -8,6 +8,7 @@ import {
   SNAPPY_SPRING,
 } from "@/components/motion/motion-primitives";
 import { useBalanceVisibility } from "@/components/shared/use-balance-visibility";
+import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 
 interface BalanceVisibilityToggleProps {
@@ -20,10 +21,11 @@ export function BalanceVisibilityToggle({
   size = "md",
 }: BalanceVisibilityToggleProps) {
   const { isHidden, toggleBalanceVisibility } = useBalanceVisibility();
+  const { messages } = useLanguage();
 
   const label = isHidden
-    ? "Tampilkan saldo dan nominal"
-    : "Sembunyikan saldo dan nominal";
+    ? messages.shell.showBalanceLabel
+    : messages.shell.hideBalanceLabel;
 
   return (
     <motion.button

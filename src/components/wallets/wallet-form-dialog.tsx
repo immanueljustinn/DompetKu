@@ -19,11 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import {
   COLOR_PALETTE,
   DEFAULT_WALLET_META_BY_TYPE,
   WALLET_ICON_OPTIONS,
-  WALLET_TYPE_LABELS,
   WALLET_TYPE_OPTIONS,
 } from "@/lib/constants";
 import {
@@ -31,8 +31,9 @@ import {
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { walletSchema, type WalletFormValues } from "@/lib/validations";
+import { createWalletSchema, type WalletFormValues } from "@/lib/validations";
 import type { Wallet, WalletType } from "@/types/finance";
 
 export interface WalletFormDialogProps {
@@ -82,7 +83,10 @@ function WalletFormBody({
   onSuccess?: (wallet: Wallet) => void;
 }) {
   const { createWallet, updateWallet } = useFinance();
+  const { locale, messages } = useLanguage();
+  const w = messages.wallets;
   const isEditing = Boolean(wallet);
+  const schema = React.useMemo(() => createWalletSchema(locale), [locale]);
 
   const initialType = wallet?.type ?? defaultType;
   const initialMeta = DEFAULT_WALLET_META_BY_TYPE[initialType];
@@ -97,7 +101,7 @@ function WalletFormBody({
   const hasManualIconRef = React.useRef(Boolean(wallet));
 
   const form = useForm<WalletFormValues>({
-    resolver: zodResolver(walletSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: wallet?.name ?? "",
       type: initialType,
@@ -138,7 +142,7 @@ function WalletFormBody({
       form.setValue("balance", parsed, { shouldValidate: false });
       form.setError("balance", {
         type: "manual",
-        message: "Saldo tidak boleh kurang dari Rp 0.",
+        message: messages.validation.balanceMin,
       });
       return;
     }
@@ -154,32 +158,28 @@ function WalletFormBody({
           : await createWallet(values);
 
       toast.success(
-        isEditing
-          ? `Dompet "${saved.name}" berhasil diperbarui.`
-          : `Dompet "${saved.name}" berhasil ditambahkan.`
+        interpolate(isEditing ? w.toastUpdated : w.toastCreated, {
+          name: saved.name,
+        })
       );
       onClose();
       onSuccess?.(saved);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Gagal menyimpan dompet.";
+      const message = err instanceof Error ? err.message : w.toastSaveError;
       toast.error(message);
     }
   };
 
   const isSubmitting = form.formState.isSubmitting;
-  const activeMeta = DEFAULT_WALLET_META_BY_TYPE[watchedType];
 
   return (
     <>
         <DialogHeader className="gap-1">
           <DialogTitle className="font-display text-lg font-semibold text-foreground">
-            {isEditing ? "Edit Dompet" : "Tambah Dompet Baru"}
+            {isEditing ? w.formEditTitle : w.formCreateTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            {isEditing
-              ? "Perbarui nama, tipe, tampilan, atau saldo dompet."
-              : "Tambahkan dompet tunai, rekening bank, atau e-wallet."}
+            {isEditing ? w.formEditDesc : w.formCreateDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -195,10 +195,10 @@ function WalletFormBody({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-foreground">
-                  {watchedName?.trim() || "Nama Dompet"}
+                  {watchedName?.trim() || w.nameFallback}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {WALLET_TYPE_LABELS[watchedType]}
+                  {messages.enums.walletType[watchedType]}
                 </p>
               </div>
             </div>
@@ -214,7 +214,7 @@ function WalletFormBody({
 
           {/* Pilihan Tipe Dompet */}
           <div className="space-y-1.5">
-            <Label>Tipe Dompet</Label>
+            <Label>{w.typeLabel}</Label>
             <div className="grid grid-cols-3 gap-2">
               {WALLET_TYPE_OPTIONS.map((option) => {
                 const isSelected = watchedType === option.value;
@@ -231,7 +231,7 @@ function WalletFormBody({
                         : "border-outline-variant bg-background text-muted-foreground hover:bg-surface-container hover:text-foreground"
                     )}
                   >
-                    {option.label}
+                    {messages.enums.walletType[option.value]}
                   </button>
                 );
               })}
@@ -245,10 +245,10 @@ function WalletFormBody({
 
           {/* Nama Dompet */}
           <div className="space-y-1.5">
-            <Label htmlFor="wallet-name">Nama Dompet</Label>
+            <Label htmlFor="wallet-name">{w.nameLabel}</Label>
             <Input
               id="wallet-name"
-              placeholder={activeMeta.placeholder}
+              placeholder={messages.enums.walletPlaceholder[watchedType]}
               aria-invalid={Boolean(form.formState.errors.name)}
               className="rounded-lg border-outline-variant"
               {...form.register("name")}
@@ -263,7 +263,7 @@ function WalletFormBody({
           {/* Saldo */}
           <div className="space-y-1.5">
             <Label htmlFor="wallet-balance">
-              {isEditing ? "Saldo Saat Ini" : "Saldo Awal"}
+              {isEditing ? w.currentBalance : w.initialBalanceLabel}
             </Label>
             <div className="relative">
               <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm font-medium text-muted-foreground">
@@ -282,11 +282,11 @@ function WalletFormBody({
             </div>
             {isEditing ? (
               <p className="text-xs text-muted-foreground">
-                Perubahan nominal akan langsung menyesuaikan saldo dompet ini.
+                {w.editBalanceHint}
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Bisa diisi 0 jika ingin mulai mencatat dari transaksi pertama.
+                {w.createBalanceHint}
               </p>
             )}
             {form.formState.errors.balance && (
@@ -298,7 +298,7 @@ function WalletFormBody({
 
           {/* Pemilih Warna */}
           <div className="space-y-1.5">
-            <Label>Warna</Label>
+            <Label>{w.colorLabel}</Label>
             <div className="flex flex-wrap gap-2">
               {COLOR_PALETTE.map((swatch) => {
                 const isSelected =
@@ -308,7 +308,9 @@ function WalletFormBody({
                     key={swatch.value}
                     type="button"
                     title={swatch.label}
-                    aria-label={`Pilih warna ${swatch.label}`}
+                    aria-label={interpolate(w.chooseColorAria, {
+                      label: swatch.label,
+                    })}
                     aria-pressed={isSelected}
                     onClick={() => {
                       hasManualColorRef.current = true;
@@ -334,7 +336,7 @@ function WalletFormBody({
 
           {/* Pemilih Ikon */}
           <div className="space-y-1.5">
-            <Label>Ikon</Label>
+            <Label>{w.iconLabel}</Label>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 rounded-xl border border-outline-variant p-2">
               {WALLET_ICON_OPTIONS.map((item) => {
                 const isSelected = watchedIcon === item.value;
@@ -343,7 +345,9 @@ function WalletFormBody({
                     key={item.value}
                     type="button"
                     title={item.label}
-                    aria-label={`Pilih ikon ${item.label}`}
+                    aria-label={interpolate(w.chooseIconAria, {
+                      label: item.label,
+                    })}
                     aria-pressed={isSelected}
                     onClick={() => {
                       hasManualIconRef.current = true;
@@ -377,7 +381,7 @@ function WalletFormBody({
               onClick={onClose}
               disabled={isSubmitting}
             >
-              Batal
+              {messages.common.cancel}
             </Button>
             <Button
               type="submit"
@@ -388,10 +392,10 @@ function WalletFormBody({
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               )}
               {isSubmitting
-                ? "Menyimpan..."
+                ? messages.common.saving
                 : isEditing
-                  ? "Simpan Perubahan"
-                  : "Simpan Dompet"}
+                  ? w.saveChanges
+                  : w.saveWallet}
             </Button>
           </DialogFooter>
         </form>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { BudgetsView } from "@/components/budgets/budgets-view";
 
 export const metadata: Metadata = {
-  title: "Anggaran — DompetKu",
+  title: "Anggaran",
   description:
     "Tetapkan batas pengeluaran bulanan per kategori dan pantau realisasinya dengan indikator status aman, mendekati batas, atau terlampaui.",
 };

@@ -1,0 +1,167 @@
+export const idPublic = {
+  auth: {
+    googleDefaultLabel: "Masuk dengan Google",
+    googleConnecting: "Menghubungkan...",
+    supabaseConfigErrorTitle: "Konfigurasi Supabase belum lengkap.",
+    supabaseConfigErrorDesc:
+      "Pastikan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY sudah diisi di .env.local, atau gunakan Mode Demo.",
+    googleLoginErrorTitle: "Gagal memulai login Google.",
+    googleLoginErrorDesc:
+      "Periksa konfigurasi Google OAuth di Supabase Dashboard.",
+    demoDefaultLabel: "Coba Mode Demo",
+    demoLoading: "Memuat Data Demo...",
+    demoSuccessTitle: "Mode Demo aktif",
+    demoSuccessDesc:
+      "Data contoh disimpan lokal di browser dan bisa direset kapan saja.",
+    demoErrorTitle: "Gagal mengaktifkan Mode Demo. Silakan coba lagi.",
+  },
+  login: {
+    errorMissingCode:
+      "Kode autentikasi Google tidak ditemukan. Silakan coba masuk kembali.",
+    errorCallbackFailed:
+      "Proses masuk dengan Google gagal atau dibatalkan. Silakan coba lagi atau gunakan Mode Demo.",
+    errorGeneric: "Terjadi kendala saat masuk. Silakan coba lagi.",
+    homeShort: "Beranda",
+    backToHome: "Kembali ke Beranda",
+    editorialAria: "Ringkasan nilai DompetKu",
+    headline: "Catat Keuangan Harian, Kendalikan Anggaran.",
+    subheadline:
+      "Catat pemasukan, pengeluaran, dan anggaran bulanan dalam satu tempat.",
+    sampleBalanceLabel: "Contoh Saldo Demo",
+    sampleDelta: "+Rp 5,08jt",
+    featureWalletsLabel: "Dompet",
+    featureWalletsValue: "Tunai, Bank, E-Wallet",
+    featureBudgetsLabel: "Anggaran",
+    featureBudgetsValue: "Batas Bulanan",
+    featureRecurringLabel: "Jadwal",
+    featureRecurringValue: "Pengingat Rutin",
+    authSectionAria: "Pilihan masuk akun",
+    cardTitle: "Masuk ke DompetKu",
+    cardSubtitleDesktop: "Sinkronkan dengan Google atau coba Mode Demo langsung.",
+    cardSubtitleMobile:
+      "Sinkronkan keuangan Anda dengan Google, atau langsung coba Mode Demo tanpa akun.",
+    orDivider: "atau",
+    demoBoxTitleMobile: "Tanpa perlu daftar",
+    demoBoxDescDesktop:
+      "Mode Demo berjalan lokal di browser dan bisa direset kapan saja.",
+    demoBoxDescMobile:
+      "Mode Demo berjalan lokal di browser dengan data contoh siap pakai.",
+    footerLeft: "DompetKu • Pelacak Keuangan Pribadi (IDR) • Dibuat oleh tinzz",
+    footerRight: "Disinkronkan dengan Supabase Auth dan RLS per akun",
+  },
+  landing: {
+    signIn: "Masuk",
+    heroTitle: "Catat Keuangan Harian, Kendalikan Anggaran.",
+    heroSubtitle:
+      "Catat pemasukan, pengeluaran, multi-dompet, anggaran bulanan, dan jadwal rutin dalam satu aplikasi.",
+    demoNote: "Mode Demo berjalan lokal di browser tanpa perlu daftar akun.",
+    previewTotalBalance: "Total Saldo (3 Dompet Aktif)",
+    previewDelta: "+Rp 5,08jt",
+    previewCashWallet: "Tunai",
+    previewIncome: "Pemasukan",
+    previewExpense: "Pengeluaran",
+    previewBudgetHeading: "Progres Anggaran Bulan Ini",
+    previewBudgetMonth: "Des 2026",
+    previewBudgetFood: "Makan & Minum",
+    previewBudgetTransport: "Transportasi",
+    previewBudgetBills: "Tagihan & Utilitas",
+    featuresTitle: "Dirancang untuk pencatatan harian yang jujur dan jelas",
+    featuresSubtitle:
+      "Semua fitur inti tersedia baik di Mode Demo maupun saat akun Google Anda tersinkronisasi ke Supabase.",
+    feature1Title: "Multi-Dompet & Transfer",
+    feature1Desc:
+      "Kelola saldo Tunai, Bank, dan E-Wallet dalam satu layar. Transfer antar dompet tidak pernah terhitung ganda sebagai pengeluaran.",
+    feature2Title: "Anggaran Bulanan",
+    feature2Desc:
+      "Tetapkan batas pengeluaran per kategori dengan indikator status warna yang jelas.",
+    feature2Safe: "Aman <80%",
+    feature2Warn: "80–99%",
+    feature2Over: "≥100%",
+    feature3Title: "Pengingat Jadwal Rutin",
+    feature3Desc:
+      "Catat gaji, sewa, atau langganan sekali saja. Saat jatuh tempo, konfirmasi dengan satu klik atau lewati siklus.",
+    feature3ItemTitle: "Internet & WiFi",
+    feature3ItemMeta: "Jatuh tempo • Rp 350.000",
+    feature3Confirm: "Konfirmasi",
+    feature4Title: "Grafik Arus Kas",
+    feature4Desc:
+      "Pantau tren pemasukan dan pengeluaran 6 bulan terakhir serta proporsi kategori terbesar dalam format Rupiah yang sejajar presisi.",
+    feature4TrendLabel: "Tren 6 Bulan Terakhir",
+    feature4In: "Masuk",
+    feature4Out: "Keluar",
+    ctaTitle: "Siap merapikan arus kas Anda?",
+    ctaDesc:
+      "3 dompet, riwayat 6 bulan, siap dicoba tanpa login, atau masuk dengan Google agar catatan pribadi tersimpan khusus di akun Anda.",
+    footerLeft: "DompetKu • Dibuat oleh tinzz",
+    footerRight: "Dibangun dengan Next.js, Tailwind CSS, dan Supabase",
+  },
+  onboarding: {
+    brandTitle: "Pengaturan Awal DompetKu",
+    stepCounter: "Langkah {step} dari 3",
+    stepperAria: "Tahapan pengaturan awal",
+    step1Label: "Profil & Kategori",
+    step2Label: "Dompet",
+    step3Label: "Ringkasan",
+    step1Title: "Selamat datang, {name}!",
+    step1Subtitle:
+      "Pilih profil yang paling menggambarkan aktivitas keuangan Anda, lalu sesuaikan kategori yang ingin dipakai.",
+    step2Title: "Dompet yang Anda Miliki",
+    step2Subtitle:
+      "Tambahkan dompet harian Anda (Tunai, Rekening Bank, atau E-Wallet). Saldo awal opsional dan bisa diatur nanti.",
+    step3Title: "Ringkasan Pengaturan Awal",
+    step3Subtitle:
+      "Periksa kembali dompet dan kategori pilihan Anda sebelum mulai mencatat di DompetKu.",
+    friendFallback: "teman",
+    chooseProfileHeading: "1. Pilih Profil Cepat",
+    profileRadiogroupAria: "Profil keuangan pengguna",
+    profileEmployeeLabel: "Pekerja / Karyawan",
+    profileEmployeeDesc:
+      "Gaji bulanan, bonus, pengeluaran rutin & tagihan harian.",
+    profileStudentLabel: "Mahasiswa / Pelajar",
+    profileStudentDesc:
+      "Uang saku, kos, makan harian, transportasi & pendidikan.",
+    profileFreelancerLabel: "Freelancer / Wirausaha",
+    profileFreelancerDesc:
+      "Pendapatan proyek/usaha, investasi, dan pengeluaran fleksibel.",
+    profileGeneralLabel: "Umum",
+    profileGeneralDesc:
+      "Paket lengkap 14 kategori standar untuk kebutuhan serbaguna.",
+    customizeCategoriesHeading: "2. Sesuaikan Kategori ({count} dipilih)",
+    customizeCategoriesHint: "Klik chip untuk aktif / nonaktif",
+    expenseCount: "Pengeluaran ({count})",
+    incomeCount: "Pemasukan ({count})",
+    pickProfilePrompt:
+      "Pilih salah satu profil di atas untuk menampilkan paket kategori yang langsung bisa Anda sesuaikan.",
+    walletIndexLabel: "Dompet #{index}",
+    removeWalletAria: "Hapus dompet {index}",
+    walletNameLabel: "Nama Dompet",
+    initialBalanceLabel: "Saldo Awal",
+    optionalLabel: "(Opsional)",
+    addWalletBtn: "Tambah Dompet ({count}/{max})",
+    totalInitialBalance: "Total Saldo Awal ({count} Dompet)",
+    walletsToCreate: "Dompet yang Akan Dibuat ({count})",
+    categoriesToCreate: "Kategori yang Akan Dibuat ({count})",
+    expenseSummaryLabel: "Pengeluaran ({count}):",
+    incomeSummaryLabel: "Pemasukan ({count}):",
+    summaryFootnote:
+      "Semua dompet, kategori, anggaran bulanan, dan jadwal rutin tetap dapat Anda tambah atau ubah kapan saja di dalam aplikasi.",
+    selectedProfileLabel: "Profil: {label}",
+    continueBtn: "Lanjutkan",
+    savingBtn: "Menyimpan Pengaturan...",
+    finishBtn: "Mulai Gunakan DompetKu",
+    valPickProfile: "Pilih salah satu profil di atas untuk melanjutkan.",
+    valMinExpense: "Pilih minimal 1 kategori Pengeluaran.",
+    valMinIncome: "Pilih minimal 1 kategori Pemasukan.",
+    valMinWallet: "Tambahkan minimal 1 dompet untuk mulai mencatat.",
+    valWalletNameRequired: "Semua dompet wajib memiliki nama.",
+    valWalletNameMax: "Nama dompet \"{name}...\" maksimal 60 karakter.",
+    valWalletNameDup: "Nama dompet \"{name}\" duplikat. Gunakan nama berbeda.",
+    valBalanceMin:
+      "Saldo awal dompet \"{name}\" tidak boleh kurang dari Rp 0.",
+    valBalanceMax: "Saldo awal dompet \"{name}\" melebihi batas maksimum.",
+    toastReadyTitle: "DompetKu siap digunakan!",
+    toastReadyDesc: "{wallets} dompet dan {categories} kategori berhasil disiapkan.",
+    toastSaveErrorTitle: "Gagal menyimpan pengaturan awal.",
+    toastSaveErrorFallback: "Silakan coba beberapa saat lagi.",
+  },
+} as const;

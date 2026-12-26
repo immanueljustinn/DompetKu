@@ -9,6 +9,7 @@ import {
   Database,
   FileJson,
   FileSpreadsheet,
+  Globe,
   HardDrive,
   Loader2,
   LogOut,
@@ -26,6 +27,7 @@ import { motion } from "motion/react";
 import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import { GoogleSignInButton } from "@/components/auth/auth-buttons";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -35,38 +37,13 @@ import {
   exportFinanceToJson,
   exportFinanceToXlsx,
 } from "@/lib/export-data";
+import { getMessages, interpolate, type Locale } from "@/lib/i18n";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
 
 type ThemeOptionValue = "light" | "dark" | "system";
-
-const THEME_OPTIONS: {
-  value: ThemeOptionValue;
-  label: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-}[] = [
-  {
-    value: "light",
-    label: "Terang",
-    description: "Permukaan alabaster hangat",
-    icon: Sun,
-  },
-  {
-    value: "dark",
-    label: "Gelap",
-    description: "Nyaman di ruangan redup",
-    icon: Moon,
-  },
-  {
-    value: "system",
-    label: "Sistem",
-    description: "Ikuti pengaturan perangkat",
-    icon: Monitor,
-  },
-];
 
 function getInitials(
   fullName: string | null | undefined,
@@ -81,11 +58,12 @@ function getInitials(
 }
 
 export function SettingsSkeleton() {
+  const { messages } = useLanguage();
   return (
     <div
       className="max-w-3xl flex flex-col gap-6"
       aria-busy="true"
-      aria-label="Memuat pengaturan"
+      aria-label={messages.settings.loadingAria}
     >
       <div className="flex flex-col gap-2">
         <Skeleton className="h-8 w-40 rounded-lg" />
@@ -101,6 +79,8 @@ export function SettingsSkeleton() {
 
 export function SettingsView() {
   const router = useRouter();
+  const { locale, setLocale, messages } = useLanguage();
+  const s = messages.settings;
   const { theme, resolvedTheme, setThemeWithTransition } = useThemeTransition();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
@@ -131,15 +111,71 @@ export function SettingsView() {
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = React.useState(false);
 
+  const themeOptions = React.useMemo<
+    {
+      value: ThemeOptionValue;
+      label: string;
+      description: string;
+      icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    }[]
+  >(
+    () => [
+      {
+        value: "light",
+        label: s.themeLightLabel,
+        description: s.themeLightDesc,
+        icon: Sun,
+      },
+      {
+        value: "dark",
+        label: s.themeDarkLabel,
+        description: s.themeDarkDesc,
+        icon: Moon,
+      },
+      {
+        value: "system",
+        label: s.themeSystemLabel,
+        description: s.themeSystemDesc,
+        icon: Monitor,
+      },
+    ],
+    [s]
+  );
+
+  const languageOptions = React.useMemo<
+    {
+      value: Locale;
+      code: string;
+      label: string;
+      description: string;
+    }[]
+  >(
+    () => [
+      {
+        value: "id",
+        code: "ID",
+        label: s.languageIdLabel,
+        description: s.languageIdDesc,
+      },
+      {
+        value: "en",
+        code: "EN",
+        label: s.languageEnLabel,
+        description: s.languageEnDesc,
+      },
+    ],
+    [s]
+  );
+
   const displayName =
     mode === "demo"
-      ? "Pengguna Demo"
-      : user?.fullName ?? user?.email?.split("@")[0] ?? "Pengguna";
+      ? messages.shell.demoUser
+      : user?.fullName ?? user?.email?.split("@")[0] ?? messages.shell.defaultUser;
 
   const displayEmail =
     mode === "demo"
-      ? "Data contoh tersimpan lokal di browser ini"
-      : user?.email ?? "Akun Google terhubung";
+      ? s.demoEmailDesc
+      : user?.email ?? s.cloudEmailFallback;
 
   const userInitials = React.useMemo(
     () => getInitials(user?.fullName, user?.email),
@@ -162,11 +198,18 @@ export function SettingsView() {
   ) => {
     setThemeWithTransition(nextTheme, event);
     const labelMap: Record<ThemeOptionValue, string> = {
-      light: "Tema Terang diaktifkan",
-      dark: "Tema Gelap diaktifkan",
-      system: "Tema mengikuti pengaturan sistem",
+      light: s.themeToastLight,
+      dark: s.themeToastDark,
+      system: s.themeToastSystem,
     };
     toast.success(labelMap[nextTheme]);
+  };
+
+  const handleSelectLocale = (nextLocale: Locale) => {
+    if (nextLocale === locale) return;
+    setLocale(nextLocale);
+    const nextMessages = getMessages(nextLocale);
+    toast.success(nextMessages.settings.languageSwitchedToast);
   };
 
   const handleConfirmResetDemo = async () => {
@@ -174,9 +217,9 @@ export function SettingsView() {
     try {
       await resetDemoData();
       setResetDialogOpen(false);
-      toast.success("Data Mode Demo telah direset ke kondisi awal.");
+      toast.success(messages.shell.resetDemoSuccess);
     } catch {
-      toast.error("Gagal mereset data demo. Silakan coba lagi.");
+      toast.error(messages.shell.resetDemoError);
     } finally {
       setIsResetting(false);
     }
@@ -186,9 +229,9 @@ export function SettingsView() {
     setIsRefreshing(true);
     try {
       await refresh();
-      toast.success("Data berhasil disinkronkan ulang.");
+      toast.success(s.syncSuccess);
     } catch {
-      toast.error("Gagal memuat ulang data. Periksa koneksi internet Anda.");
+      toast.error(s.syncError);
     } finally {
       setIsRefreshing(false);
     }
@@ -204,17 +247,17 @@ export function SettingsView() {
         budgets,
         recurringSchedules,
       });
-      toast.success("Backup JSON berhasil diunduh", {
+      toast.success(s.exportJsonSuccess, {
         description: filename,
       });
     } catch {
-      toast.error("Gagal mengekspor data JSON. Silakan coba lagi.");
+      toast.error(s.exportJsonError);
     }
   };
 
   const handleDownloadXlsx = async () => {
     if (transactions.length === 0 && wallets.length === 0) {
-      toast.info("Belum ada data untuk diekspor ke Excel.");
+      toast.info(s.exportXlsxEmpty);
       return;
     }
 
@@ -226,12 +269,13 @@ export function SettingsView() {
         transactions,
         budgets,
         recurringSchedules,
+        locale,
       });
-      toast.success("Laporan Excel (.xlsx) berhasil diunduh", {
-        description: `Tersimpan di ${filename} (dilengkapi filter Bulan otomatis di Excel).`,
+      toast.success(s.exportXlsxSuccess, {
+        description: interpolate(s.exportXlsxSuccessDesc, { filename }),
       });
     } catch {
-      toast.error("Gagal mengekspor laporan Excel. Silakan coba lagi.");
+      toast.error(s.exportXlsxError);
     } finally {
       setIsExportingXlsx(false);
     }
@@ -243,7 +287,7 @@ export function SettingsView() {
       if (mode === "demo") {
         exitDemoMode();
         setSignOutDialogOpen(false);
-        toast.info("Keluar dari Mode Demo.");
+        toast.info(s.signOutDemoToast);
         router.replace("/");
         return;
       }
@@ -254,12 +298,12 @@ export function SettingsView() {
         if (error) throw error;
       }
       setSignOutDialogOpen(false);
-      toast.info("Anda telah keluar dari akun.");
+      toast.info(s.signOutCloudToast);
       router.replace("/");
     } catch (err) {
-      toast.error("Gagal keluar dari akun.", {
+      toast.error(s.signOutErrorToast, {
         description:
-          err instanceof Error ? err.message : "Silakan coba lagi.",
+          err instanceof Error ? err.message : messages.common.tryAgain,
       });
     } finally {
       setIsSigningOut(false);
@@ -275,16 +319,17 @@ export function SettingsView() {
       ? theme
       : "system";
 
+  const activeLanguageLabel =
+    locale === "en" ? s.languageEnLabel : s.languageIdLabel;
+
   return (
     <div className="motion-stagger max-w-3xl flex flex-col gap-6">
       {/* Page Header */}
       <header className="flex flex-col gap-0.5">
         <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-          Pengaturan
+          {s.title}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Kelola profil, preferensi tampilan tema, data aplikasi, dan sesi akun Anda.
-        </p>
+        <p className="text-sm text-muted-foreground">{s.subtitle}</p>
       </header>
 
       {/* 1. Kartu Profil & Status Akun */}
@@ -297,17 +342,17 @@ export function SettingsView() {
             id="settings-profile-heading"
             className="font-sans text-base sm:text-lg font-semibold text-foreground"
           >
-            Profil &amp; Status Akun
+            {s.profileHeading}
           </h2>
           {mode === "demo" ? (
             <Badge className="rounded-full bg-warning-container text-on-warning-container border-0 gap-1">
               <HardDrive className="size-3" strokeWidth={2} aria-hidden="true" />
-              <span>Mode Demo Lokal</span>
+              <span>{s.badgeDemo}</span>
             </Badge>
           ) : (
             <Badge className="rounded-full bg-income-container text-on-income-container border-0 gap-1">
               <Cloud className="size-3" strokeWidth={2} aria-hidden="true" />
-              <span>Tersinkronisasi Cloud</span>
+              <span>{s.badgeCloud}</span>
             </Badge>
           )}
         </div>
@@ -347,7 +392,7 @@ export function SettingsView() {
           {mode === "demo" && (
             <GoogleSignInButton
               nextPath="/dashboard"
-              label="Masuk dengan Google"
+              label={messages.shell.signInGoogle}
               variant="primary"
               className="shrink-0 text-xs sm:text-sm"
             />
@@ -361,9 +406,7 @@ export function SettingsView() {
             aria-hidden="true"
           />
           <p className="leading-relaxed">
-            {mode === "demo"
-              ? "Saat menggunakan Mode Demo, seluruh perubahan hanya disimpan di localStorage browser Anda. Masuk dengan Google kapan saja untuk menyimpan data secara aman di Supabase."
-              : "Data keuangan Anda dilindungi oleh Row Level Security (RLS) Supabase sehingga hanya akun Anda yang dapat membaca dan mengubahnya."}
+            {mode === "demo" ? s.demoSecurityNote : s.cloudSecurityNote}
           </p>
         </div>
       </section>
@@ -379,25 +422,30 @@ export function SettingsView() {
               id="settings-theme-heading"
               className="font-sans text-base sm:text-lg font-semibold text-foreground"
             >
-              Tema Tampilan
+              {s.themeHeading}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Pilih tampilan warna yang paling nyaman untuk mata Anda.
+              {s.themeSubtitle}
             </p>
           </div>
           {mounted && resolvedTheme && (
             <span className="text-xs font-medium text-muted-foreground">
-              Aktif: {resolvedTheme === "dark" ? "Gelap" : "Terang"}
+              {interpolate(s.themeActiveLabel, {
+                theme:
+                  resolvedTheme === "dark"
+                    ? s.themeDarkLabel
+                    : s.themeLightLabel,
+              })}
             </span>
           )}
         </div>
 
         <div
           role="radiogroup"
-          aria-label="Pilihan tema tampilan"
+          aria-label={s.themeRadiogroupAria}
           className="grid grid-cols-3 gap-2 sm:gap-3"
         >
-          {THEME_OPTIONS.map((option) => {
+          {themeOptions.map((option) => {
             const Icon = option.icon;
             const isSelected = currentTheme === option.value;
 
@@ -456,7 +504,101 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* 3. Kartu Pengelolaan Data */}
+      {/* 3. Kartu Bahasa (ID & EN) */}
+      <section
+        aria-labelledby="settings-language-heading"
+        className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-start gap-3">
+            <span className="size-9 rounded-full bg-surface-container text-primary inline-flex items-center justify-center shrink-0 mt-0.5">
+              <Globe className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <div>
+              <h2
+                id="settings-language-heading"
+                className="font-sans text-base sm:text-lg font-semibold text-foreground"
+              >
+                {s.languageHeading}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                {s.languageSubtitle}
+              </p>
+            </div>
+          </div>
+          {mounted && (
+            <span className="text-xs font-medium text-muted-foreground">
+              {interpolate(s.languageActiveLabel, {
+                language: activeLanguageLabel,
+              })}
+            </span>
+          )}
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label={s.languageRadiogroupAria}
+          className="grid grid-cols-2 gap-2.5 sm:gap-3"
+        >
+          {languageOptions.map((option) => {
+            const isSelected = locale === option.value;
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => handleSelectLocale(option.value)}
+                className={cn(
+                  "relative rounded-xl border p-3.5 sm:p-4 text-left transition-colors duration-150 flex flex-col gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                  isSelected
+                    ? "border-transparent"
+                    : "border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-high/70"
+                )}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="settings-locale-active-ring"
+                    aria-hidden="true"
+                    transition={SNAPPY_SPRING}
+                    className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary bg-primary-container/10 dark:bg-primary-container/25"
+                  />
+                )}
+                <div className="relative z-10 flex items-center justify-between gap-2 w-full">
+                  <span
+                    className={cn(
+                      "h-8 min-w-10 px-2.5 rounded-full inline-flex items-center justify-center font-mono text-xs font-semibold tracking-wide transition-colors",
+                      isSelected
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-container text-muted-foreground"
+                    )}
+                  >
+                    {option.code}
+                  </span>
+
+                  {isSelected && (
+                    <span className="inline-flex size-5 rounded-full bg-primary text-primary-foreground items-center justify-center">
+                      <Check className="size-3" strokeWidth={2.5} aria-hidden="true" />
+                    </span>
+                  )}
+                </div>
+
+                <div className="relative z-10">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">
+                    {option.label}
+                  </p>
+                  <p className="hidden sm:block text-xs text-muted-foreground mt-0.5">
+                    {option.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. Kartu Pengelolaan Data */}
       <section
         aria-labelledby="settings-data-heading"
         className="rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col gap-4"
@@ -470,12 +612,10 @@ export function SettingsView() {
               id="settings-data-heading"
               className="font-sans text-base sm:text-lg font-semibold text-foreground"
             >
-              Pengelolaan Data
+              {s.dataHeading}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              {mode === "demo"
-                ? "Ringkasan data contoh lokal yang tersimpan di browser saat ini."
-                : "Ringkasan data keuangan Anda yang tersimpan di Supabase."}
+              {mode === "demo" ? s.dataDemoSubtitle : s.dataCloudSubtitle}
             </p>
           </div>
         </div>
@@ -483,11 +623,11 @@ export function SettingsView() {
         {/* Ringkasan Statistik Data */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {[
-            { label: "Dompet", count: activeWalletsCount },
-            { label: "Kategori", count: activeCategoriesCount },
-            { label: "Transaksi", count: transactions.length },
-            { label: "Anggaran", count: budgets.length },
-            { label: "Jadwal", count: recurringSchedules.length },
+            { label: s.statWallets, count: activeWalletsCount },
+            { label: s.statCategories, count: activeCategoriesCount },
+            { label: s.statTransactions, count: transactions.length },
+            { label: s.statBudgets, count: budgets.length },
+            { label: s.statSchedules, count: recurringSchedules.length },
           ].map((stat, idx) => (
             <div
               key={stat.label}
@@ -510,10 +650,10 @@ export function SettingsView() {
         <div className="pt-3 border-t border-outline-variant/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              Unduh &amp; Cadangkan Data
+              {s.exportTitle}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Unduh cadangan lengkap dalam format JSON, atau laporan tabel rapi dalam format Excel (.xlsx) dengan filter per bulan.
+              {s.exportSubtitle}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center shrink-0">
@@ -524,13 +664,16 @@ export function SettingsView() {
               className="h-10 sm:h-9 rounded-full cursor-pointer"
             >
               <FileJson className="size-4 text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span className="truncate">Unduh JSON</span>
+              <span className="truncate">{s.downloadJson}</span>
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={() => void handleDownloadXlsx()}
-              disabled={isExportingXlsx || (transactions.length === 0 && wallets.length === 0)}
+              disabled={
+                isExportingXlsx ||
+                (transactions.length === 0 && wallets.length === 0)
+              }
               className="h-10 sm:h-9 rounded-full cursor-pointer"
             >
               {isExportingXlsx ? (
@@ -539,10 +682,10 @@ export function SettingsView() {
                 <FileSpreadsheet className="size-4 text-secondary shrink-0" strokeWidth={1.75} aria-hidden="true" />
               )}
               <span className="sm:hidden truncate">
-                {isExportingXlsx ? "Menyiapkan..." : "Unduh Excel"}
+                {isExportingXlsx ? s.preparingExport : s.downloadExcelShort}
               </span>
               <span className="hidden sm:inline">
-                {isExportingXlsx ? "Menyiapkan..." : "Unduh Excel (.xlsx)"}
+                {isExportingXlsx ? s.preparingExport : s.downloadExcelFull}
               </span>
             </Button>
           </div>
@@ -552,10 +695,10 @@ export function SettingsView() {
           <div className="pt-2 border-t border-outline-variant/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">
-                Reset Data Contoh Demo
+                {s.resetDemoTitle}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Kembalikan seluruh dompet, transaksi 6 bulan, anggaran, dan jadwal jatuh tempo ke data contoh awal.
+                {s.resetDemoSubtitle}
               </p>
             </div>
             <Button
@@ -565,17 +708,17 @@ export function SettingsView() {
               className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 border-warning/40 text-warning hover:bg-warning-container/40 cursor-pointer"
             >
               <RotateCcw className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Reset Data Demo</span>
+              <span>{s.resetDemoAction}</span>
             </Button>
           </div>
         ) : (
           <div className="pt-2 border-t border-outline-variant/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">
-                Sinkronkan Ulang Data
+                {s.syncTitle}
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Ambil ulang data terbaru dari server Supabase jika Anda membuka akun di perangkat lain.
+                {s.syncSubtitle}
               </p>
             </div>
             <Button
@@ -590,13 +733,13 @@ export function SettingsView() {
               ) : (
                 <RefreshCw className="size-4" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>{isRefreshing ? "Menyinkronkan..." : "Muat Ulang Data"}</span>
+              <span>{isRefreshing ? s.syncing : s.syncAction}</span>
             </Button>
           </div>
         )}
       </section>
 
-      {/* 4. Kartu Sesi & Keluar */}
+      {/* 5. Kartu Sesi & Keluar */}
       <section
         aria-labelledby="settings-session-heading"
         className="rounded-2xl border border-danger/30 bg-surface-container-lowest dark:bg-surface-container-low p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -606,12 +749,10 @@ export function SettingsView() {
             id="settings-session-heading"
             className="font-sans text-base font-semibold text-foreground"
           >
-            {mode === "demo" ? "Keluar dari Mode Demo" : "Keluar Akun"}
+            {mode === "demo" ? s.sessionDemoHeading : s.sessionCloudHeading}
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            {mode === "demo"
-              ? "Akhiri sesi Mode Demo dan kembali ke halaman utama. Data contoh lokal tetap tersimpan di browser."
-              : "Akhiri sesi masuk Anda di perangkat ini dan kembali ke halaman utama."}
+            {mode === "demo" ? s.sessionDemoSubtitle : s.sessionCloudSubtitle}
           </p>
         </div>
 
@@ -621,7 +762,9 @@ export function SettingsView() {
           className="w-full sm:w-auto h-10 sm:h-9 rounded-full shrink-0 bg-danger text-white hover:bg-danger/90 dark:text-[#410002] cursor-pointer"
         >
           <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>{mode === "demo" ? "Keluar Mode Demo" : "Keluar Akun"}</span>
+          <span>
+            {mode === "demo" ? s.sessionDemoAction : s.sessionCloudAction}
+          </span>
         </Button>
       </section>
 
@@ -631,10 +774,10 @@ export function SettingsView() {
         onOpenChange={setResetDialogOpen}
         variant="warning"
         icon={<RotateCcw className="size-5" strokeWidth={1.75} />}
-        title="Reset Data Mode Demo?"
-        description="Seluruh perubahan yang Anda buat di Mode Demo (dompet, kategori, transaksi, anggaran, dan jadwal rutin) akan dikembalikan ke data contoh awal."
-        confirmLabel="Ya, Reset Data"
-        cancelLabel="Batal"
+        title={s.resetDialogTitle}
+        description={s.resetDialogDescription}
+        confirmLabel={s.resetDialogConfirm}
+        cancelLabel={messages.common.cancel}
         isLoading={isResetting}
         onConfirm={handleConfirmResetDemo}
       />
@@ -645,14 +788,18 @@ export function SettingsView() {
         onOpenChange={setSignOutDialogOpen}
         variant="destructive"
         icon={<LogOut className="size-5" strokeWidth={1.75} />}
-        title={mode === "demo" ? "Keluar dari Mode Demo?" : "Keluar dari Akun?"}
+        title={
+          mode === "demo" ? s.signOutDemoDialogTitle : s.signOutCloudDialogTitle
+        }
         description={
           mode === "demo"
-            ? "Anda akan diarahkan kembali ke halaman utama. Anda dapat masuk lagi ke Mode Demo kapan saja."
-            : "Sesi akun Google Anda di browser ini akan diakhiri. Anda perlu masuk kembali untuk mengakses data Anda."
+            ? s.signOutDemoDialogDescription
+            : s.signOutCloudDialogDescription
         }
-        confirmLabel={mode === "demo" ? "Keluar Demo" : "Keluar Akun"}
-        cancelLabel="Batal"
+        confirmLabel={
+          mode === "demo" ? messages.shell.exitDemo : s.sessionCloudAction
+        }
+        cancelLabel={messages.common.cancel}
         isLoading={isSigningOut}
         onConfirm={handleConfirmSignOut}
       />

@@ -1,138 +1,153 @@
 import { z } from "zod";
+import { DEFAULT_LOCALE, getMessages, type Locale } from "@/lib/i18n";
 
 const hexColorRegex = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/;
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 const monthKeyRegex = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export const walletSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama dompet wajib diisi.")
-    .max(50, "Nama dompet maksimal 50 karakter."),
-  type: z.enum(["cash", "bank", "ewallet"], {
-    message: "Pilih tipe dompet yang valid.",
-  }),
-  balance: z
-    .number({ message: "Saldo harus berupa angka." })
-    .int("Saldo harus bilangan bulat Rupiah.")
-    .min(0, "Saldo tidak boleh kurang dari Rp 0.")
-    .max(1_000_000_000_000, "Nominal saldo terlalu besar."),
-  color: z.string().regex(hexColorRegex, "Format warna tidak valid."),
-  icon: z.string().trim().min(1, "Pilih ikon untuk dompet."),
-});
+export function createWalletSchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, v.walletNameRequired)
+      .max(50, v.walletNameMax),
+    type: z.enum(["cash", "bank", "ewallet"], {
+      message: v.walletTypeInvalid,
+    }),
+    balance: z
+      .number({ message: v.balanceNumber })
+      .int(v.balanceInt)
+      .min(0, v.balanceMin)
+      .max(1_000_000_000_000, v.balanceMax),
+    color: z.string().regex(hexColorRegex, v.colorInvalid),
+    icon: z.string().trim().min(1, v.walletIconRequired),
+  });
+}
 
+export const walletSchema = createWalletSchema("id");
 export type WalletFormValues = z.infer<typeof walletSchema>;
 
-export const categorySchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama kategori wajib diisi.")
-    .max(40, "Nama kategori maksimal 40 karakter."),
-  type: z.enum(["income", "expense"], {
-    message: "Pilih tipe kategori (Pemasukan atau Pengeluaran).",
-  }),
-  color: z.string().regex(hexColorRegex, "Format warna tidak valid."),
-  icon: z.string().trim().min(1, "Pilih ikon untuk kategori."),
-});
+export function createCategorySchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z.object({
+    name: z
+      .string()
+      .trim()
+      .min(1, v.categoryNameRequired)
+      .max(40, v.categoryNameMax),
+    type: z.enum(["income", "expense"], {
+      message: v.categoryTypeInvalid,
+    }),
+    color: z.string().regex(hexColorRegex, v.colorInvalid),
+    icon: z.string().trim().min(1, v.categoryIconRequired),
+  });
+}
 
+export const categorySchema = createCategorySchema("id");
 export type CategoryFormValues = z.infer<typeof categorySchema>;
 
-export const transactionSchema = z
-  .object({
-    type: z.enum(["income", "expense", "transfer"], {
-      message: "Pilih tipe transaksi yang valid.",
+export function createTransactionSchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z
+    .object({
+      type: z.enum(["income", "expense", "transfer"], {
+        message: v.transactionTypeInvalid,
+      }),
+      amount: z
+        .number({ message: v.amountNumber })
+        .int(v.amountInt)
+        .positive(v.amountPositive)
+        .max(1_000_000_000_000, v.amountMax),
+      wallet_id: z.string().trim().min(1, v.walletRequired),
+      to_wallet_id: z.string().trim().nullable().optional(),
+      category_id: z.string().trim().nullable().optional(),
+      date: z.string().regex(isoDateRegex, v.dateFormat),
+      note: z
+        .string()
+        .trim()
+        .max(250, v.noteMax)
+        .nullable()
+        .optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.type === "transfer") {
+        if (!data.to_wallet_id) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["to_wallet_id"],
+            message: v.toWalletRequired,
+          });
+        } else if (data.to_wallet_id === data.wallet_id) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["to_wallet_id"],
+            message: v.toWalletSame,
+          });
+        }
+      } else if (!data.category_id) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["category_id"],
+          message: v.categoryRequired,
+        });
+      }
+    });
+}
+
+export const transactionSchema = createTransactionSchema("id");
+export type TransactionFormValues = z.infer<typeof transactionSchema>;
+
+export function createBudgetSchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z.object({
+    category_id: z.string().trim().min(1, v.budgetCategoryRequired),
+    month: z.string().regex(monthKeyRegex, v.budgetMonthFormat),
+    amount: z
+      .number({ message: v.budgetAmountNumber })
+      .int(v.budgetAmountInt)
+      .positive(v.budgetAmountPositive)
+      .max(1_000_000_000_000, v.budgetAmountMax),
+  });
+}
+
+export const budgetSchema = createBudgetSchema("id");
+export type BudgetFormValues = z.infer<typeof budgetSchema>;
+
+export function createRecurringScheduleSchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z.object({
+    title: z
+      .string()
+      .trim()
+      .min(1, v.recurringTitleRequired)
+      .max(80, v.recurringTitleMax),
+    type: z.enum(["income", "expense"], {
+      message: v.recurringTypeInvalid,
     }),
     amount: z
-      .number({ message: "Nominal harus berupa angka." })
-      .int("Nominal harus bilangan bulat Rupiah.")
-      .positive("Nominal transaksi harus lebih dari Rp 0.")
-      .max(1_000_000_000_000, "Nominal transaksi terlalu besar."),
-    wallet_id: z.string().trim().min(1, "Pilih dompet terlebih dahulu."),
-    to_wallet_id: z.string().trim().nullable().optional(),
-    category_id: z.string().trim().nullable().optional(),
-    date: z
-      .string()
-      .regex(isoDateRegex, "Format tanggal harus YYYY-MM-DD."),
+      .number({ message: v.amountNumber })
+      .int(v.amountInt)
+      .positive(v.amountPositive)
+      .max(1_000_000_000_000, v.recurringAmountMax),
+    wallet_id: z.string().trim().min(1, v.recurringWalletRequired),
+    category_id: z.string().trim().min(1, v.recurringCategoryRequired),
+    frequency: z.enum(["daily", "weekly", "monthly", "yearly"], {
+      message: v.recurringFrequencyInvalid,
+    }),
+    next_due_date: z.string().regex(isoDateRegex, v.recurringDueDateFormat),
     note: z
       .string()
       .trim()
-      .max(250, "Catatan maksimal 250 karakter.")
+      .max(250, v.noteMax)
       .nullable()
       .optional(),
-  })
-  .superRefine((data, ctx) => {
-    if (data.type === "transfer") {
-      if (!data.to_wallet_id) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["to_wallet_id"],
-          message: "Pilih dompet tujuan untuk transfer.",
-        });
-      } else if (data.to_wallet_id === data.wallet_id) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["to_wallet_id"],
-          message: "Dompet asal dan tujuan tidak boleh sama.",
-        });
-      }
-    } else if (!data.category_id) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["category_id"],
-        message: "Pilih kategori untuk transaksi ini.",
-      });
-    }
+    is_active: z.boolean(),
   });
+}
 
-export type TransactionFormValues = z.infer<typeof transactionSchema>;
-
-export const budgetSchema = z.object({
-  category_id: z.string().trim().min(1, "Pilih kategori pengeluaran."),
-  month: z
-    .string()
-    .regex(monthKeyRegex, "Format bulan harus YYYY-MM."),
-  amount: z
-    .number({ message: "Nominal anggaran harus berupa angka." })
-    .int("Nominal anggaran harus bilangan bulat Rupiah.")
-    .positive("Nominal anggaran harus lebih dari Rp 0.")
-    .max(1_000_000_000_000, "Nominal anggaran terlalu besar."),
-});
-
-export type BudgetFormValues = z.infer<typeof budgetSchema>;
-
-export const recurringScheduleSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Judul jadwal wajib diisi.")
-    .max(80, "Judul jadwal maksimal 80 karakter."),
-  type: z.enum(["income", "expense"], {
-    message: "Pilih tipe transaksi rutin.",
-  }),
-  amount: z
-    .number({ message: "Nominal harus berupa angka." })
-    .int("Nominal harus bilangan bulat Rupiah.")
-    .positive("Nominal harus lebih dari Rp 0.")
-    .max(1_000_000_000_000, "Nominal terlalu besar."),
-  wallet_id: z.string().trim().min(1, "Pilih dompet."),
-  category_id: z.string().trim().min(1, "Pilih kategori."),
-  frequency: z.enum(["daily", "weekly", "monthly", "yearly"], {
-    message: "Pilih frekuensi pengulangan.",
-  }),
-  next_due_date: z
-    .string()
-    .regex(isoDateRegex, "Format tanggal jatuh tempo harus YYYY-MM-DD."),
-  note: z
-    .string()
-    .trim()
-    .max(250, "Catatan maksimal 250 karakter.")
-    .nullable()
-    .optional(),
-  is_active: z.boolean(),
-});
-
+export const recurringScheduleSchema = createRecurringScheduleSchema("id");
 export type RecurringScheduleFormValues = z.infer<
   typeof recurringScheduleSchema
 >;

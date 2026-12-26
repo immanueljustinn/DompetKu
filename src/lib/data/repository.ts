@@ -3,6 +3,7 @@ import {
   formatShortMonthLabel,
   getRecentMonthKeys,
 } from "@/lib/format";
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n";
 import type {
   Budget,
   BudgetHealthStatus,
@@ -177,7 +178,8 @@ export function computeDashboardSummary(
 export function computeMonthlyCashflow(
   transactions: Transaction[],
   currentMonthKey: string,
-  monthsCount = 6
+  monthsCount = 6,
+  locale: Locale = DEFAULT_LOCALE
 ): MonthlyCashflowPoint[] {
   const monthKeys = getRecentMonthKeys(currentMonthKey, monthsCount);
   const buckets = new Map<string, { income: number; expense: number }>();
@@ -203,7 +205,7 @@ export function computeMonthlyCashflow(
     const bucket = buckets.get(month) ?? { income: 0, expense: 0 };
     return {
       month,
-      label: formatShortMonthLabel(month),
+      label: formatShortMonthLabel(month, locale),
       income: bucket.income,
       expense: bucket.expense,
       net: bucket.income - bucket.expense,

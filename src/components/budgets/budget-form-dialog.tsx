@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { getBudgetHealthStatus } from "@/lib/data/repository";
 import {
   formatMonthLabel,
@@ -40,8 +41,9 @@ import {
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { budgetSchema, type BudgetFormValues } from "@/lib/validations";
+import { createBudgetSchema, type BudgetFormValues } from "@/lib/validations";
 import type { Budget, BudgetHealthStatus, Category } from "@/types/finance";
 
 export interface BudgetFormDialogProps {
@@ -126,7 +128,10 @@ function BudgetFormBody({
   onSuccess?: (budget: Budget) => void;
 }) {
   const { categories, budgets, transactions, upsertBudget } = useFinance();
+  const { locale, messages } = useLanguage();
+  const b = messages.budgets;
   const isEditing = Boolean(budget);
+  const schema = React.useMemo(() => createBudgetSchema(locale), [locale]);
 
   // Kategori pengeluaran yang sudah punya anggaran pada bulan ini
   const budgetedCategoryIds = React.useMemo(() => {
@@ -171,7 +176,7 @@ function BudgetFormBody({
   );
 
   const form = useForm<BudgetFormValues>({
-    resolver: zodResolver(budgetSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       category_id: initialCategoryId,
       month: monthKey,
@@ -210,6 +215,12 @@ function BudgetFormBody({
   const previewStatus = getBudgetHealthStatus(previewPercentage);
   const previewMeta = STATUS_META[previewStatus];
   const PreviewIcon = previewMeta.icon;
+  const previewStatusLabel =
+    previewStatus === "safe"
+      ? b.statusSafe
+      : previewStatus === "warning"
+        ? b.statusWarning
+        : b.statusExceeded;
 
   const hasNoAvailableCategories = !isEditing && availableCategories.length === 0;
 
@@ -229,33 +240,32 @@ function BudgetFormBody({
       });
 
       const catName =
-        categoryMap.get(values.category_id)?.name ?? "kategori ini";
+        categoryMap.get(values.category_id)?.name ?? b.categoryFallback;
 
       toast.success(
-        isEditing
-          ? `Anggaran "${catName}" berhasil diperbarui.`
-          : `Anggaran "${catName}" berhasil ditambahkan.`
+        interpolate(isEditing ? b.toastUpdated : b.toastCreated, {
+          name: catName,
+        })
       );
       onClose();
       onSuccess?.(saved);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Gagal menyimpan anggaran.";
+      const message = err instanceof Error ? err.message : b.toastSaveError;
       toast.error(message);
     }
   };
 
   const isSubmitting = form.formState.isSubmitting;
-  const monthLabel = formatMonthLabel(monthKey);
+  const monthLabel = formatMonthLabel(monthKey, locale);
 
   return (
     <>
       <DialogHeader className="gap-1">
         <DialogTitle className="font-display text-lg font-semibold text-foreground">
-          {isEditing ? "Edit Anggaran" : "Tambah Anggaran"}
+          {isEditing ? b.formEditTitle : b.formCreateTitle}
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          Tetapkan batas pengeluaran untuk periode{" "}
+          {b.formDescPrefix}{" "}
           <span className="font-semibold text-foreground">{monthLabel}</span>.
         </DialogDescription>
       </DialogHeader>
@@ -276,11 +286,13 @@ function BudgetFormBody({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-foreground">
-                {selectedCategory?.name ?? "Kategori"}
-                {selectedCategory?.is_archived ? " (Arsip)" : ""}
+                {selectedCategory?.name ?? messages.nav.categories.label}
+                {selectedCategory?.is_archived
+                  ? messages.transactions.archivedSuffix
+                  : ""}
               </p>
               <p className="text-xs text-muted-foreground">
-                Pengeluaran • {monthLabel}
+                {interpolate(b.expenseCategoryMeta, { month: monthLabel })}
               </p>
             </div>
           </div>
@@ -295,21 +307,21 @@ function BudgetFormBody({
               aria-hidden="true"
             />
             <p className="leading-relaxed">
-              Semua kategori pengeluaran aktif sudah memiliki anggaran di{" "}
-              {monthLabel}. Anda dapat mengedit anggaran yang ada atau{" "}
+              {b.allBudgetedPrefix} {monthLabel}
+              {b.allBudgetedMiddle}{" "}
               <Link
                 href="/categories"
                 onClick={onClose}
                 className="font-semibold underline underline-offset-2"
               >
-                tambah kategori baru
+                {b.allBudgetedLink}
               </Link>
               .
             </p>
           </div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="budget-category">Kategori Pengeluaran</Label>
+            <Label htmlFor="budget-category">{b.categoryLabel}</Label>
             <Select
               value={watchedCategoryId || null}
               onValueChange={(nextId) =>
@@ -342,7 +354,7 @@ function BudgetFormBody({
                     </span>
                   ) : (
                     <span className="text-muted-foreground">
-                      Pilih kategori pengeluaran
+                      {b.selectCategory}
                     </span>
                   )}
                 </SelectValue>
@@ -377,7 +389,7 @@ function BudgetFormBody({
 
         {/* Batas Nominal Anggaran */}
         <div className="space-y-1.5">
-          <Label htmlFor="budget-amount">Batas Anggaran Bulanan</Label>
+          <Label htmlFor="budget-amount">{b.monthlyLimitLabel}</Label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-base font-semibold text-muted-foreground">
               Rp
@@ -406,7 +418,7 @@ function BudgetFormBody({
           <div className="rounded-xl border border-outline-variant bg-surface-container-low dark:bg-surface-container p-3.5 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Realisasi saat ini ({monthLabel})
+                {interpolate(b.currentRealization, { month: monthLabel })}
               </span>
               {watchedAmount > 0 && (
                 <span
@@ -421,7 +433,7 @@ function BudgetFormBody({
                     aria-hidden="true"
                   />
                   <span>
-                    {previewMeta.label} • {previewPercentage}%
+                    {previewStatusLabel} • {previewPercentage}%
                   </span>
                 </span>
               )}
@@ -433,8 +445,10 @@ function BudgetFormBody({
               </span>
               <span className="text-muted-foreground">
                 {watchedAmount > 0
-                  ? `dari ${formatRupiah(watchedAmount)}`
-                  : "Isi nominal batas anggaran"}
+                  ? interpolate(b.ofAmount, {
+                      amount: formatRupiah(watchedAmount),
+                    })
+                  : b.enterLimitHint}
               </span>
             </div>
 
@@ -460,7 +474,7 @@ function BudgetFormBody({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Batal
+            {messages.common.cancel}
           </Button>
           <Button
             type="submit"
@@ -471,10 +485,10 @@ function BudgetFormBody({
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             )}
             {isSubmitting
-              ? "Menyimpan..."
+              ? messages.common.saving
               : isEditing
-                ? "Simpan Perubahan"
-                : "Simpan Anggaran"}
+                ? b.saveChanges
+                : b.saveBudget}
           </Button>
         </DialogFooter>
       </form>

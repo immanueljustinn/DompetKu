@@ -37,6 +37,7 @@ import { CashflowTrendChart } from "@/components/dashboard/cashflow-trend-chart"
 import { CategorySpendingChart } from "@/components/dashboard/category-spending-chart";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { MonthSelector } from "@/components/shared/month-selector";
 import { TransactionDetailDialog } from "@/components/transactions/transaction-detail-dialog";
 import {
@@ -58,6 +59,7 @@ import {
   formatRelativeDateGroup,
   getDueDateMeta,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type {
   BudgetHealthStatus,
@@ -99,11 +101,12 @@ const BUDGET_STATUS_STYLE: Record<
 };
 
 export function DashboardSkeleton() {
+  const { messages } = useLanguage();
   return (
     <div
       className="flex flex-col gap-6"
       aria-busy="true"
-      aria-label="Memuat ringkasan dashboard"
+      aria-label={messages.dashboard.loadingAria}
     >
       {/* Header skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -151,6 +154,9 @@ export function DashboardView() {
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
   const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
+  const { locale, messages } = useLanguage();
+  const d = messages.dashboard;
+  const numLocale = locale === "en" ? "en-US" : "id-ID";
 
   const currentMonthKey = useCurrentMonthKey();
   const todayISO = useTodayISO();
@@ -223,36 +229,36 @@ export function DashboardView() {
     if (summary.monthlyIncome === 0 && summary.monthlyExpense === 0) {
       return {
         isSurplus: true,
-        subtitle: "Belum ada arus kas bulan ini",
-        compactTag: "Belum ada arus kas",
+        subtitle: d.noCashflowSubtitle,
+        compactTag: d.noCashflowTag,
       };
     }
     if (summary.monthlyIncome === 0 && summary.monthlyExpense > 0) {
       return {
         isSurplus: false,
-        subtitle: "Belum ada pemasukan bulan ini",
-        compactTag: "Defisit bulan ini",
+        subtitle: d.noIncomeSubtitle,
+        compactTag: d.deficitTag,
       };
     }
 
     const ratio = (Math.abs(summary.netCashflow) / summary.monthlyIncome) * 100;
-    const formattedRatio = ratio.toLocaleString("id-ID", {
+    const formattedRatio = ratio.toLocaleString(numLocale, {
       maximumFractionDigits: 1,
     });
 
     if (isSurplus) {
       return {
         isSurplus: true,
-        subtitle: `Surplus ${formattedRatio}% bulan ini`,
-        compactTag: `Surplus ${formattedRatio}%`,
+        subtitle: interpolate(d.surplusSubtitle, { ratio: formattedRatio }),
+        compactTag: interpolate(d.surplusTag, { ratio: formattedRatio }),
       };
     }
     return {
       isSurplus: false,
-      subtitle: `Defisit ${formattedRatio}% bulan ini`,
-      compactTag: `Defisit ${formattedRatio}%`,
+      subtitle: interpolate(d.deficitSubtitle, { ratio: formattedRatio }),
+      compactTag: interpolate(d.deficitRatioTag, { ratio: formattedRatio }),
     };
-  }, [summary]);
+  }, [summary, d, numLocale]);
 
   const dueSchedules = React.useMemo(() => {
     if (!todayISO) return [];
@@ -263,8 +269,8 @@ export function DashboardView() {
 
   const cashflowTrend = React.useMemo(() => {
     if (!selectedMonth) return [];
-    return computeMonthlyCashflow(transactions, selectedMonth, 6);
-  }, [transactions, selectedMonth]);
+    return computeMonthlyCashflow(transactions, selectedMonth, 6, locale);
+  }, [transactions, selectedMonth, locale]);
 
   const categorySpending = React.useMemo(() => {
     if (!selectedMonth) return [];
@@ -289,14 +295,16 @@ export function DashboardView() {
     setBusyAction("confirm");
     try {
       const result = await confirmRecurringSchedule(schedule.id);
-      const nextFormatted = formatDateShort(result.schedule.next_due_date);
-      toast.success(`"${schedule.title}" berhasil dicatat`, {
-        description: `Saldo dompet diperbarui. Jatuh tempo berikutnya: ${nextFormatted}.`,
+      const nextFormatted = formatDateShort(
+        result.schedule.next_due_date,
+        locale
+      );
+      toast.success(interpolate(d.confirmSuccessTitle, { title: schedule.title }), {
+        description: interpolate(d.confirmSuccessDesc, { date: nextFormatted }),
       });
     } catch (err) {
-      toast.error("Gagal mengonfirmasi jadwal rutin.", {
-        description:
-          err instanceof Error ? err.message : "Silakan coba beberapa saat lagi.",
+      toast.error(d.confirmErrorTitle, {
+        description: err instanceof Error ? err.message : d.tryAgainLater,
       });
     } finally {
       setBusyRecurringId(null);
@@ -313,13 +321,14 @@ export function DashboardView() {
         schedule.frequency
       );
       await skipRecurringSchedule(schedule.id);
-      toast.info(`Siklus "${schedule.title}" dilewati`, {
-        description: `Tanpa transaksi baru. Jadwal berikutnya: ${formatDateShort(nextDatePreview)}.`,
+      toast.info(interpolate(d.skipSuccessTitle, { title: schedule.title }), {
+        description: interpolate(d.skipSuccessDesc, {
+          date: formatDateShort(nextDatePreview, locale),
+        }),
       });
     } catch (err) {
-      toast.error("Gagal melewati jadwal rutin.", {
-        description:
-          err instanceof Error ? err.message : "Silakan coba beberapa saat lagi.",
+      toast.error(d.skipErrorTitle, {
+        description: err instanceof Error ? err.message : d.tryAgainLater,
       });
     } finally {
       setBusyRecurringId(null);
@@ -355,7 +364,7 @@ export function DashboardView() {
             className="rounded-full bg-background/80 cursor-pointer"
           >
             <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Muat Ulang</span>
+            <span>{d.reload}</span>
           </Button>
         </div>
       )}
@@ -364,11 +373,9 @@ export function DashboardView() {
       <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Dashboard
+            {d.title}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Ringkasan saldo, arus kas, dan anggaran bulan berjalan.
-          </p>
+          <p className="text-sm text-muted-foreground">{d.subtitle}</p>
         </div>
 
         <MonthSelector
@@ -380,13 +387,15 @@ export function DashboardView() {
 
       {/* Mobile KPI Layout (< sm): Hero Card Total Saldo + Grid 2 Kolom Pemasukan/Pengeluaran */}
       <section
-        aria-label="Ringkasan metrik keuangan mobile"
+        aria-label={d.mobileMetricsAria}
         className="flex flex-col gap-3 sm:hidden"
       >
         <article className="rounded-2xl bg-primary-container text-white p-5 flex flex-col gap-1.5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-white/90">
-              Total Saldo ({activeWalletCount} Dompet Aktif)
+              {interpolate(d.totalBalanceActiveWallets, {
+                count: activeWalletCount,
+              })}
             </span>
             <WalletIcon
               className="size-4 text-white/90 shrink-0"
@@ -412,7 +421,12 @@ export function DashboardView() {
                 <TrendingDown className="size-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
               )}
               <span className="font-mono tabular-nums">
-                Arus Kas: {formatRupiah(summary.netCashflow, { showSign: true, compact: true })}
+                {interpolate(d.cashflowChip, {
+                  amount: formatRupiah(summary.netCashflow, {
+                    showSign: true,
+                    compact: true,
+                  }),
+                })}
               </span>
             </span>
           </div>
@@ -422,7 +436,7 @@ export function DashboardView() {
           <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-medium text-muted-foreground">
-                Pemasukan
+                {d.income}
               </span>
               <ArrowDownLeft
                 className="size-4 text-income shrink-0"
@@ -444,7 +458,7 @@ export function DashboardView() {
                 />
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {incomeCount} transaksi
+                {interpolate(d.txCount, { count: incomeCount })}
               </p>
             </div>
           </article>
@@ -452,7 +466,7 @@ export function DashboardView() {
           <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-4 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-xs font-medium text-muted-foreground">
-                Pengeluaran
+                {d.expense}
               </span>
               <ArrowUpRight
                 className="size-4 text-danger shrink-0"
@@ -478,7 +492,7 @@ export function DashboardView() {
                 />
               </p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {expenseCount} transaksi
+                {interpolate(d.txCount, { count: expenseCount })}
               </p>
             </div>
           </article>
@@ -487,14 +501,14 @@ export function DashboardView() {
 
       {/* Tablet & Desktop KPI Layout (>= sm): 4 KPI Cards Sejajar */}
       <section
-        aria-label="Ringkasan metrik keuangan"
+        aria-label={d.metricsAria}
         className="motion-stagger hidden sm:grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch"
       >
         {/* KPI 1: Total Saldo */}
         <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
-              Total Saldo
+              {d.totalBalance}
             </h2>
             <span className="size-8 rounded-full bg-surface-container text-primary inline-flex items-center justify-center shrink-0">
               <WalletIcon className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -512,7 +526,7 @@ export function DashboardView() {
               />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {activeWalletCount} dompet aktif
+              {interpolate(d.activeWalletsCount, { count: activeWalletCount })}
             </p>
           </div>
         </article>
@@ -521,7 +535,7 @@ export function DashboardView() {
         <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
-              Pemasukan Bulan Ini
+              {d.monthlyIncome}
             </h2>
             <span className="size-8 rounded-full bg-income-container text-on-income-container inline-flex items-center justify-center shrink-0">
               <ArrowDownLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -541,7 +555,7 @@ export function DashboardView() {
               />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {incomeCount} transaksi masuk
+              {interpolate(d.incomeTxCount, { count: incomeCount })}
             </p>
           </div>
         </article>
@@ -550,7 +564,7 @@ export function DashboardView() {
         <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
-              Pengeluaran Bulan Ini
+              {d.monthlyExpense}
             </h2>
             <span className="size-8 rounded-full bg-danger-container text-on-danger-container inline-flex items-center justify-center shrink-0">
               <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -574,7 +588,7 @@ export function DashboardView() {
               />
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              {expenseCount} transaksi keluar
+              {interpolate(d.expenseTxCount, { count: expenseCount })}
             </p>
           </div>
         </article>
@@ -583,7 +597,7 @@ export function DashboardView() {
         <article className="card-lift h-full rounded-2xl border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-medium text-muted-foreground">
-              Arus Kas Bersih
+              {d.netCashflow}
             </h2>
             <span
               className={cn(
@@ -635,7 +649,7 @@ export function DashboardView() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8, scale: 0.98 }}
           transition={{ duration: 0.25, ease: WARM_EASE }}
-          aria-label="Pengingat transaksi berulang yang jatuh tempo"
+          aria-label={d.dueSectionAria}
           className="rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container-low p-4 sm:p-5 flex flex-col gap-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -645,10 +659,10 @@ export function DashboardView() {
               </span>
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-semibold text-foreground">
-                  Perlu Konfirmasi ({dueSchedules.length} Jadwal Jatuh Tempo)
+                  {interpolate(d.dueHeading, { count: dueSchedules.length })}
                 </h2>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                  Jadwal rutin tidak tercatat otomatis. Konfirmasi untuk memperbarui saldo dompet.
+                  {d.dueSubtitle}
                 </p>
               </div>
             </div>
@@ -657,7 +671,7 @@ export function DashboardView() {
               href="/recurring"
               className="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-primary hover:bg-surface-container-high transition-colors shrink-0"
             >
-              Kelola Jadwal
+              {d.manageSchedules}
             </Link>
           </div>
 
@@ -665,7 +679,11 @@ export function DashboardView() {
             <AnimatePresence mode="popLayout" initial={false}>
             {visibleDueSchedules.map((schedule, idx) => {
               const wallet = walletMap.get(schedule.wallet_id);
-              const dueMeta = getDueDateMeta(schedule.next_due_date, todayISO);
+              const dueMeta = getDueDateMeta(
+                schedule.next_due_date,
+                todayISO,
+                locale
+              );
               const isBusy = busyRecurringId === schedule.id;
               const isIncome = schedule.type === "income";
 
@@ -698,7 +716,9 @@ export function DashboardView() {
                         {dueMeta.label}
                       </span>
                       <span aria-hidden="true">•</span>
-                      <span className="truncate">{wallet?.name ?? "Dompet"}</span>
+                      <span className="truncate">
+                        {wallet?.name ?? d.fallbackWallet}
+                      </span>
                       <span aria-hidden="true">•</span>
                       <span
                         className={cn(
@@ -724,7 +744,7 @@ export function DashboardView() {
                       ) : (
                         <Check className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
                       )}
-                      <span>Konfirmasi &amp; Catat</span>
+                      <span>{d.confirmAndRecord}</span>
                     </Button>
                     <Button
                       type="button"
@@ -739,7 +759,7 @@ export function DashboardView() {
                       ) : (
                         <SkipForward className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       )}
-                      <span>Lewati</span>
+                      <span>{d.skip}</span>
                     </Button>
                   </div>
                 </motion.article>
@@ -753,20 +773,20 @@ export function DashboardView() {
               href="/recurring"
               className="md:hidden text-xs font-semibold text-primary hover:underline self-start"
             >
-              Lihat semua {dueSchedules.length} jadwal jatuh tempo →
+              {interpolate(d.seeAllDue, { count: dueSchedules.length })}
             </Link>
           )}
 
           {remainingDueCount > 0 && (
             <p className="hidden md:block text-xs text-muted-foreground">
-              Dan{" "}
+              {d.moreDuePrefix}{" "}
               <Link
                 href="/recurring"
                 className="font-semibold text-primary hover:underline"
               >
-                {remainingDueCount} jadwal jatuh tempo lainnya
+                {interpolate(d.moreDueLink, { count: remainingDueCount })}
               </Link>{" "}
-              di halaman Jadwal Rutin.
+              {d.moreDueSuffix}
             </p>
           )}
         </motion.section>
@@ -774,17 +794,17 @@ export function DashboardView() {
       </AnimatePresence>
 
       {/* Charts Section: Tab Switcher di Mobile/Tablet (< lg), Grid 7/5 di Desktop (>= lg) */}
-      <section aria-label="Visualisasi arus kas dan kategori" className="flex flex-col gap-3">
+      <section aria-label={d.chartsSectionAria} className="flex flex-col gap-3">
         {/* Mobile & Tablet Tab Switcher */}
         <div
           role="tablist"
-          aria-label="Pilih grafik dashboard"
+          aria-label={d.mobileChartTabsAria}
           className="inline-flex lg:hidden self-start rounded-full border border-outline-variant bg-surface-container-low p-1 gap-1"
         >
           {(
             [
-              { id: "trend", label: "Tren 6 Bulan" },
-              { id: "category", label: "Per Kategori" },
+              { id: "trend", label: d.tabTrend },
+              { id: "category", label: d.tabCategory },
             ] as const
           ).map((tab) => {
             const active = mobileChartTab === tab.id;
@@ -858,7 +878,7 @@ export function DashboardView() {
 
       {/* Bottom Row: Ringkasan Anggaran (5) + 5 Transaksi Terbaru (7) */}
       <section
-        aria-label="Ringkasan anggaran dan transaksi terbaru"
+        aria-label={d.bottomSectionAria}
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
       >
         {/* Ringkasan Anggaran Bulan Ini */}
@@ -866,17 +886,19 @@ export function DashboardView() {
           <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">
-                Ringkasan Anggaran
+                {d.budgetSummaryTitle}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Progres {formatMonthLabel(selectedMonth)}
+                {interpolate(d.budgetProgressSubtitle, {
+                  month: formatMonthLabel(selectedMonth, locale),
+                })}
               </p>
             </div>
             <Link
               href="/budgets"
               className="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-primary hover:bg-surface-container-high transition-colors shrink-0"
             >
-              Atur
+              {d.manage}
             </Link>
           </header>
 
@@ -887,17 +909,17 @@ export function DashboardView() {
               </span>
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm font-semibold text-foreground">
-                  Belum ada anggaran bulan ini
+                  {d.emptyBudgetTitle}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-xs">
-                  Tetapkan batas pengeluaran per kategori agar pengeluaran tetap terkendali.
+                  {d.emptyBudgetDesc}
                 </p>
               </div>
               <Link
                 href="/budgets"
                 className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-lowest dark:bg-surface-container px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-container-high transition-colors"
               >
-                <span>Atur Anggaran</span>
+                <span>{d.setBudgetCta}</span>
               </Link>
             </div>
           ) : (
@@ -905,6 +927,12 @@ export function DashboardView() {
               {topBudgets.map((item) => {
                 const style = BUDGET_STATUS_STYLE[item.status];
                 const StatusIcon = style.icon;
+                const statusLabel =
+                  item.status === "safe"
+                    ? d.budgetSafe
+                    : item.status === "warning"
+                      ? d.budgetWarning
+                      : d.budgetExceeded;
                 const clampedWidth = Math.min(Math.max(item.percentage, 0), 100);
                 const isExceeded = item.remaining < 0;
 
@@ -912,7 +940,7 @@ export function DashboardView() {
                   <div key={item.budget.id} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-foreground truncate">
-                        {item.category?.name ?? "Kategori"}
+                        {item.category?.name ?? d.fallbackCategory}
                       </span>
                       <span
                         role="status"
@@ -923,14 +951,16 @@ export function DashboardView() {
                       >
                         <StatusIcon className="size-3" strokeWidth={2} aria-hidden="true" />
                         <span>
-                          {style.label} ({item.percentage}%)
+                          {statusLabel} ({item.percentage}%)
                         </span>
                       </span>
                     </div>
 
                     <AnimatedProgressBar
                       value={clampedWidth}
-                      label={`Progres anggaran ${item.category?.name ?? "Kategori"}`}
+                      label={interpolate(d.budgetProgressAria, {
+                        category: item.category?.name ?? d.fallbackCategory,
+                      })}
                       className="h-2 bg-surface-container"
                       barClassName={style.barClass}
                     />
@@ -946,8 +976,16 @@ export function DashboardView() {
                         )}
                       >
                         {isExceeded
-                          ? `Lebih ${formatRupiah(Math.abs(item.remaining), { compact: true })}`
-                          : `Sisa ${formatRupiah(item.remaining, { compact: true })}`}
+                          ? interpolate(d.budgetOver, {
+                              amount: formatRupiah(Math.abs(item.remaining), {
+                                compact: true,
+                              }),
+                            })
+                          : interpolate(d.budgetRemaining, {
+                              amount: formatRupiah(item.remaining, {
+                                compact: true,
+                              }),
+                            })}
                       </span>
                     </div>
                   </div>
@@ -959,7 +997,9 @@ export function DashboardView() {
                   href="/budgets"
                   className="text-xs font-semibold text-primary hover:underline self-start pt-1"
                 >
-                  Lihat semua {budgetProgress.length} anggaran →
+                  {interpolate(d.seeAllBudgets, {
+                    count: budgetProgress.length,
+                  })}
                 </Link>
               )}
             </div>
@@ -971,17 +1011,19 @@ export function DashboardView() {
           <header className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">
-                Transaksi Terbaru
+                {d.recentTxTitle}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
-                5 aktivitas terakhir di {formatMonthLabel(selectedMonth)}
+                {interpolate(d.recentTxSubtitle, {
+                  month: formatMonthLabel(selectedMonth, locale),
+                })}
               </p>
             </div>
             <Link
               href="/transactions"
               className="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-primary hover:bg-surface-container-high transition-colors shrink-0"
             >
-              Lihat Semua
+              {d.seeAll}
             </Link>
           </header>
 
@@ -992,10 +1034,10 @@ export function DashboardView() {
               </span>
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm font-semibold text-foreground">
-                  Belum ada transaksi di bulan ini
+                  {d.emptyTxTitle}
                 </p>
                 <p className="text-xs text-muted-foreground max-w-xs">
-                  Catat transaksi pertamamu sekarang untuk mulai melacak arus kas bulanan.
+                  {d.emptyTxDesc}
                 </p>
               </div>
               <Button
@@ -1005,7 +1047,7 @@ export function DashboardView() {
                 className="rounded-full bg-primary text-primary-foreground hover:opacity-90 cursor-pointer"
               >
                 <Plus className="size-3.5" strokeWidth={2.25} aria-hidden="true" />
-                <span>Catat Transaksi</span>
+                <span>{messages.shell.recordTransaction}</span>
               </Button>
             </div>
           ) : (
@@ -1025,16 +1067,18 @@ export function DashboardView() {
                 const title =
                   tx.note?.trim() ||
                   (isTransfer
-                    ? `Transfer ke ${toWallet?.name ?? "Dompet"}`
-                    : category?.name ?? "Transaksi");
+                    ? interpolate(d.transferTo, {
+                        wallet: toWallet?.name ?? d.fallbackWallet,
+                      })
+                    : category?.name ?? d.fallbackTx);
 
                 const walletText = isTransfer
-                  ? `${wallet?.name ?? "Dompet"} → ${toWallet?.name ?? "Dompet"}`
-                  : wallet?.name ?? "Dompet";
+                  ? `${wallet?.name ?? d.fallbackWallet} → ${toWallet?.name ?? d.fallbackWallet}`
+                  : wallet?.name ?? d.fallbackWallet;
 
                 const categoryLabel = isTransfer
-                  ? "Transfer"
-                  : category?.name ?? "Tanpa Kategori";
+                  ? messages.enums.transactionType.transfer
+                  : category?.name ?? messages.common.uncategorized;
 
                 const amountText = isTransfer
                   ? formatRupiah(tx.amount)
@@ -1089,7 +1133,7 @@ export function DashboardView() {
                             {title}
                           </p>
                           <p className="text-xs text-muted-foreground truncate">
-                            {formatRelativeDateGroup(tx.date)} • {walletText} •{" "}
+                            {formatRelativeDateGroup(tx.date, locale)} • {walletText} •{" "}
                             {categoryLabel}
                           </p>
                         </div>

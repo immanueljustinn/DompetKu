@@ -143,9 +143,22 @@ Daftar tugas terstruktur untuk membangun **DompetKu** dari inisialisasi project 
     - `/categories`: jadikan ringkasan total 1 baris horizontal di mobile, sejajarkan tombol `+ Tambah`, dan perbesar tombol aksi ke `size-10`.
     - `/settings`: ubah pemilih tema mobile ke `grid-cols-3` kompak, item statistik ke-5 `col-span-2 sm:col-span-1`, tombol `Unduh JSON`/`Excel` 2 kolom, dan tombol `Reset`/`Keluar` full-width di `< sm`.
     - Landing (`/`) & Login (`/login`): rapikan nominal preview hero (`truncate` / `text-xs sm:text-base`), samakan copy *"riwayat 6 bulan"*, padatkan padding vertikal section mobile, dan perluas area sentuh link `Beranda` di `/login`.
-- [ ] **9.2** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
-- [ ] **9.3** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
-- [ ] **9.4** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).
+- [x] **9.2** Audit copywriting (Bahasa Indonesia & Bahasa Inggris) berdasarkan aturan antislop-copywriting (`docs/DESIGN.md`: personal, jujur, jelas, tanpa klaim berlebihan).
+  - [x] **9.2a — Prioritas 1 (HIGH / Hard Gate):**
+    - [x] **[R-02] Hapus em dash (`—`) pada prose & label UI (ID & EN):** ganti dengan koma, titik, atau titik dua di `src/lib/i18n/messages/{id,en}/public.ts` (`landing.ctaDesc`), `src/lib/i18n/messages/{id,en}/core.ts` (`shell.demoBannerDesc`), `src/lib/i18n/messages/{id,en}/recurring.ts` (`subtitle`, `formDesc`), dan `src/lib/i18n/messages/en/categories.ts` (`totalIncomeMonth`, `totalExpenseMonth`).
+    - [x] **[R-02] Hapus em dash (`—`) pada metadata, ekspor, dan catatan rutin:** perbaiki `pageTitles.*` di `src/lib/i18n/messages/{id,en}/core.ts`, `metadata.title.default` di `src/app/layout.tsx`, judul 7 halaman di `src/app/(main)/*/page.tsx` (hilangkan tabrakan `"Halaman — DompetKu"` dengan `template: "%s | DompetKu"`), judul laporan Excel di `src/lib/export-data.ts`, serta format catatan transaksi berulang di `src/lib/data/demo-repository.ts` dan `src/lib/data/supabase-repository.ts` (seluruhnya diseragamkan menggunakan `|`).
+    - [x] **[R-02, R-37] Seragamkan sapaan Bahasa Indonesia (`Anda` vs `kamu`/`-mu`):** diseragamkan ke `Anda` di seluruh `src/lib/i18n/messages/id/*.ts`.
+    - [x] **[R-02] Perbaiki frasa terjemahan kaku & pengulangan kata (ID & EN):** ubah pengulangan `"for ... for"` di `src/lib/i18n/messages/en/budgets.ts` (`confirmDeleteDescPrefix`/`confirmDeleteDescMonth`, ganti `"for"` kedua menjadi `"in"`), ubah `"siap uji tanpa login"` menjadi `"siap dicoba tanpa login"` di `id/public.ts`, `"Kategori custom"` menjadi `"Kategori kustom"` di `id/categories.ts`, dan `"Backup JSON"` menjadi `"Cadangan JSON"` di `id/settings.ts`.
+  - [x] **9.2b — Prioritas 2 (MEDIUM / Purpose-Gate):**
+    - [x] **[R-08] Hapus panah dekoratif (`→`) dari string tautan dashboard (ID & EN):** bersihkan `seeAllDue` dan `seeAllBudgets` di `src/lib/i18n/messages/{id,en}/dashboard.ts` agar konsisten dengan tautan lain (`Lihat Semua`, `Kelola Jadwal`) dan tidak dibacakan literal oleh screen reader.
+  - [x] **9.2c — Prioritas 3 (LOW / Quality Locks):**
+    - [x] **[R-16] Hapus buzzword terlarang `"effortless"` (EN):** `landing.featuresTitle` diubah menjadi `"Built for clear, honest daily tracking"`.
+    - [x] **[R-15] Perjelas CTA & kata ajakan generik:** `"explore"` pada `landing.ctaDesc` diubah menjadi `"test"`; label `"Coba Mode Demo"` / `"Try Demo Mode"` dipertahankan agar konsisten dengan banner dan dokumentasi.
+    - [x] **[R-16] Pertajam headline generik & kurangi klaim subjektif berulang (ID & EN):** headline diubah menjadi `"Catat Keuangan Harian, Kendalikan Anggaran."` / `"Track Daily Spending, Stay on Budget."`, serta klaim subjektif `"calm"`/`"tenang"` dihapus dari `login.*` dan `landing.*`.
+    - [x] **[R-16] Ganti kata sifat kosong `"securely"` / `"aman"` dengan konteks konkret:** `login.footerRight` dan `landing.ctaDesc` diperbarui dengan konteks nyata (`Supabase Auth` + `RLS` per akun).
+- [ ] **9.3** Jalankan `npm run lint` dan `npm run build` untuk memastikan nol error TypeScript, ESLint, maupun build Next.js.
+- [ ] **9.4** Uji alur end-to-end di browser (Mode Demo: landing → dashboard → tambah pemasukan/pengeluaran/transfer → cek saldo & grafik → atur budget → konfirmasi transaksi berulang → reset demo).
+- [ ] **9.5** Tulis `README.md` lengkap (deskripsi portfolio, fitur, tech stack, cara menjalankan lokal, panduan setup Supabase Google OAuth & SQL migration, serta deploy ke Vercel).
 
 **Kriteria Selesai:** Aplikasi siap di-push ke GitHub dan di-deploy ke Vercel sebagai portfolio.
 

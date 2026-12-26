@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { WARM_EASE } from "@/components/motion/motion-primitives";
 
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/components/providers/language-provider";
 import {
   formatMonthLabel,
   getNextMonthKey,
@@ -31,6 +32,7 @@ export function MonthSelector({
   allowAll = false,
   className,
 }: MonthSelectorProps) {
+  const { locale, messages } = useLanguage();
   const isAll = value === "all";
   const effectiveMonth = isAll ? (currentMonthKey ?? "2026-01") : value;
   const lastMonthRef = React.useRef<string>(effectiveMonth);
@@ -70,7 +72,7 @@ export function MonthSelector({
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <div
         role="group"
-        aria-label="Navigasi bulan kalender"
+        aria-label={messages.date.monthNavAria}
         className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low p-1"
       >
         <Button
@@ -78,8 +80,8 @@ export function MonthSelector({
           variant="ghost"
           size="icon-sm"
           onClick={handlePrev}
-          aria-label="Bulan sebelumnya"
-          title="Bulan sebelumnya"
+          aria-label={messages.date.prevMonth}
+          title={messages.date.prevMonth}
           className="rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <ChevronLeft className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -96,7 +98,7 @@ export function MonthSelector({
           />
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.span
-              key={value}
+              key={`${value}-${locale}`}
               custom={direction}
               initial={{ opacity: 0, x: direction * 14 }}
               animate={{ opacity: 1, x: 0 }}
@@ -104,7 +106,7 @@ export function MonthSelector({
               transition={{ duration: 0.16, ease: WARM_EASE }}
               className="truncate"
             >
-              {isAll ? "Semua Bulan" : formatMonthLabel(value)}
+              {isAll ? messages.date.allMonths : formatMonthLabel(value, locale)}
             </motion.span>
           </AnimatePresence>
         </span>
@@ -114,8 +116,8 @@ export function MonthSelector({
           variant="ghost"
           size="icon-sm"
           onClick={handleNext}
-          aria-label="Bulan berikutnya"
-          title="Bulan berikutnya"
+          aria-label={messages.date.nextMonth}
+          title={messages.date.nextMonth}
           className="rounded-full text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <ChevronRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -134,7 +136,7 @@ export function MonthSelector({
               : "border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low text-muted-foreground hover:bg-surface-container-high hover:text-foreground"
           )}
         >
-          Semua Bulan
+          {messages.date.allMonths}
         </button>
       )}
 
@@ -152,7 +154,7 @@ export function MonthSelector({
             }}
             className="inline-flex items-center rounded-full border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-semibold text-primary hover:bg-surface-container-high transition-colors cursor-pointer"
           >
-            Bulan Ini
+            {messages.date.thisMonth}
           </motion.button>
         )}
       </AnimatePresence>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertTriangle, Archive, Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/components/providers/language-provider";
 import {
   Dialog,
   DialogContent,
@@ -32,13 +33,16 @@ export function ConfirmActionDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "Hapus",
-  cancelLabel = "Batal",
+  confirmLabel,
+  cancelLabel,
   variant = "destructive",
   icon,
   isLoading = false,
   onConfirm,
 }: ConfirmActionDialogProps) {
+  const { messages } = useLanguage();
+  const resolvedConfirmLabel = confirmLabel ?? messages.common.delete;
+  const resolvedCancelLabel = cancelLabel ?? messages.common.cancel;
   const isWarning = variant === "warning";
 
   return (
@@ -88,7 +92,7 @@ export function ConfirmActionDialog({
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
-            {cancelLabel}
+            {resolvedCancelLabel}
           </Button>
           <Button
             type="button"
@@ -104,7 +108,7 @@ export function ConfirmActionDialog({
             {isLoading && (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             )}
-            {confirmLabel}
+            {resolvedConfirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

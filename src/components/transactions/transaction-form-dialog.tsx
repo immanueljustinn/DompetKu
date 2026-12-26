@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
   formatDateISO,
@@ -45,7 +46,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-  transactionSchema,
+  createTransactionSchema,
   type TransactionFormValues,
 } from "@/lib/validations";
 import type { Category, Transaction, TransactionType, Wallet } from "@/types/finance";
@@ -94,12 +95,6 @@ const TYPE_TABS: {
   },
 ];
 
-const NOTE_PLACEHOLDERS: Record<TransactionType, string> = {
-  expense: "Contoh: Makan siang, kopi, belanja bulanan",
-  income: "Contoh: Gaji bulanan, proyek desain, bonus",
-  transfer: "Contoh: Top up GoPay, pindah ke tabungan",
-};
-
 export function TransactionFormDialog({
   open,
   onOpenChange,
@@ -145,7 +140,16 @@ function TransactionFormBody({
 }) {
   const { wallets, categories, createTransaction, updateTransaction } =
     useFinance();
+  const { locale, messages } = useLanguage();
+  const t = messages.transactions;
   const { formatAmount } = useFormatRupiah();
+
+  const schema = React.useMemo(() => createTransactionSchema(locale), [locale]);
+  const notePlaceholders: Record<TransactionType, string> = {
+    expense: t.notePlaceholderExpense,
+    income: t.notePlaceholderIncome,
+    transfer: t.notePlaceholderTransfer,
+  };
 
   const isEditing = Boolean(transaction);
 
@@ -202,7 +206,7 @@ function TransactionFormBody({
   );
 
   const form = useForm<TransactionFormValues>({
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       type: initialType,
       amount: transaction?.amount ?? 0,
@@ -379,16 +383,15 @@ function TransactionFormBody({
 
       toast.success(
         isEditing
-          ? "Transaksi berhasil diperbarui."
+          ? t.toastUpdated
           : values.type === "transfer"
-            ? "Transfer antar dompet berhasil dicatat."
-            : "Transaksi berhasil dicatat."
+            ? t.toastTransferCreated
+            : t.toastCreated
       );
       onClose();
       onSuccess?.(saved);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Gagal menyimpan transaksi.";
+      const message = err instanceof Error ? err.message : t.toastSaveError;
       toast.error(message);
     }
   };
@@ -401,12 +404,10 @@ function TransactionFormBody({
     <>
       <DialogHeader className="gap-1">
         <DialogTitle className="font-display text-lg font-semibold text-foreground">
-          {isEditing ? "Edit Transaksi" : "Catat Transaksi"}
+          {isEditing ? t.formEditTitle : t.formCreateTitle}
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          {isEditing
-            ? "Perubahan nominal atau dompet akan langsung menyinkronkan saldo."
-            : "Catat pemasukan, pengeluaran, atau transfer antar dompet dengan cepat."}
+          {isEditing ? t.formEditDesc : t.formCreateDesc}
         </DialogDescription>
       </DialogHeader>
 
@@ -414,7 +415,7 @@ function TransactionFormBody({
         {/* Pemilih Tipe Transaksi */}
         <div
           role="tablist"
-          aria-label="Pilih tipe transaksi"
+          aria-label={t.formTypeTabsAria}
           className="grid grid-cols-3 gap-2"
         >
           {TYPE_TABS.map((tab) => {
@@ -459,7 +460,7 @@ function TransactionFormBody({
                     isActive && tab.value === "transfer" && "text-on-tertiary-container"
                   )}
                 >
-                  {tab.label}
+                  {messages.enums.transactionType[tab.value]}
                 </span>
               </button>
             );
@@ -478,15 +479,15 @@ function TransactionFormBody({
               aria-hidden="true"
             />
             <p className="leading-relaxed">
-              Anda belum memiliki dompet aktif.{" "}
+              {t.noWalletsPrefix}{" "}
               <Link
                 href="/wallets"
                 onClick={onClose}
                 className="font-semibold underline underline-offset-2"
               >
-                Buat dompet terlebih dahulu
+                {t.noWalletsLink}
               </Link>{" "}
-              sebelum mencatat transaksi.
+              {t.noWalletsSuffix}
             </p>
           </div>
         )}
@@ -502,13 +503,13 @@ function TransactionFormBody({
               aria-hidden="true"
             />
             <p className="leading-relaxed">
-              Transfer membutuhkan minimal 2 dompet aktif.{" "}
+              {t.cannotTransferPrefix}{" "}
               <Link
                 href="/wallets"
                 onClick={onClose}
                 className="font-semibold underline underline-offset-2"
               >
-                Tambah dompet di halaman Dompet
+                {t.cannotTransferLink}
               </Link>
               .
             </p>
@@ -518,10 +519,10 @@ function TransactionFormBody({
         {/* Nominal Rupiah */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="tx-amount">Nominal</Label>
+            <Label htmlFor="tx-amount">{t.amountLabel}</Label>
             {isOutgoing && selectedSourceWallet && availableSourceBalance !== null && (
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                Saldo tersedia:{" "}
+                {t.availableBalance}{" "}
                 <span
                   className={cn(
                     "font-mono font-medium",
@@ -569,15 +570,15 @@ function TransactionFormBody({
                   aria-hidden="true"
                 />
                 <p className="leading-relaxed">
-                  Nominal melebihi saldo{" "}
+                  {t.overBalancePrefix}{" "}
                   <span className="font-semibold">
                     {selectedSourceWallet.name}
                   </span>
-                  . Setelah disimpan, saldo akan menjadi{" "}
+                  {t.overBalanceMiddle}{" "}
                   <span className="font-mono font-semibold tabular-nums">
                     {formatAmount(projectedBalance)}
                   </span>
-                  . Anda tetap dapat menyimpan transaksi ini.
+                  {t.overBalanceSuffix}
                 </p>
               </div>
             )}
@@ -587,7 +588,7 @@ function TransactionFormBody({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
             <Label htmlFor="tx-wallet">
-              {isTransfer ? "Dompet Asal" : "Dompet"}
+              {isTransfer ? t.sourceWalletFallback : t.walletLabel}
             </Label>
             <Select
               value={watchedWalletId || null}
@@ -608,11 +609,13 @@ function TransactionFormBody({
                       />
                       <span className="truncate font-medium text-foreground">
                         {selectedSourceWallet.name}
-                        {selectedSourceWallet.is_archived ? " (Arsip)" : ""}
+                        {selectedSourceWallet.is_archived ? t.archivedSuffix : ""}
                       </span>
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">Pilih dompet</span>
+                    <span className="text-muted-foreground">
+                      {t.selectWallet}
+                    </span>
                   )}
                 </SelectValue>
               </SelectTrigger>
@@ -637,7 +640,7 @@ function TransactionFormBody({
                         </span>
                         <span className="truncate">
                           {w.name}
-                          {w.is_archived ? " (Arsip)" : ""}
+                          {w.is_archived ? t.archivedSuffix : ""}
                         </span>
                       </span>
                       <span className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
@@ -658,7 +661,7 @@ function TransactionFormBody({
           {/* Dompet Tujuan (Transfer) ATAU Kategori (Income / Expense) */}
           {isTransfer ? (
             <div className="space-y-1.5">
-              <Label htmlFor="tx-to-wallet">Dompet Tujuan</Label>
+              <Label htmlFor="tx-to-wallet">{t.targetWalletFallback}</Label>
               <Select
                 value={watchedToWalletId || null}
                 onValueChange={(nextId) =>
@@ -682,12 +685,14 @@ function TransactionFormBody({
                         />
                         <span className="truncate font-medium text-foreground">
                           {selectedTargetWallet.name}
-                          {selectedTargetWallet.is_archived ? " (Arsip)" : ""}
+                          {selectedTargetWallet.is_archived
+                            ? t.archivedSuffix
+                            : ""}
                         </span>
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        Pilih dompet tujuan
+                        {t.selectTargetWallet}
                       </span>
                     )}
                   </SelectValue>
@@ -737,7 +742,7 @@ function TransactionFormBody({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="tx-category">Kategori</Label>
+              <Label htmlFor="tx-category">{t.categoryLabel}</Label>
               <Select
                 value={watchedCategoryId || null}
                 onValueChange={(nextId) =>
@@ -767,12 +772,12 @@ function TransactionFormBody({
                         </span>
                         <span className="truncate font-medium text-foreground">
                           {selectedCategory.name}
-                          {selectedCategory.is_archived ? " (Arsip)" : ""}
+                          {selectedCategory.is_archived ? t.archivedSuffix : ""}
                         </span>
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        Pilih kategori
+                        {t.selectCategory}
                       </span>
                     )}
                   </SelectValue>
@@ -793,7 +798,7 @@ function TransactionFormBody({
                         </span>
                         <span className="truncate">
                           {c.name}
-                          {c.is_archived ? " (Arsip)" : ""}
+                          {c.is_archived ? t.archivedSuffix : ""}
                         </span>
                       </span>
                     </SelectItem>
@@ -802,13 +807,13 @@ function TransactionFormBody({
               </Select>
               {hasNoCategories ? (
                 <p className="text-xs text-warning">
-                  Belum ada kategori aktif.{" "}
+                  {t.noCategoriesPrefix}{" "}
                   <Link
                     href="/categories"
                     onClick={onClose}
                     className="font-semibold underline underline-offset-2"
                   >
-                    Buat kategori
+                    {t.noCategoriesLink}
                   </Link>
                 </p>
               ) : (
@@ -825,15 +830,14 @@ function TransactionFormBody({
         {/* Info singkat Transfer Netral */}
         {isTransfer && (
           <p className="text-xs text-muted-foreground rounded-xl bg-surface-container-low dark:bg-surface-container px-3 py-2">
-            Transfer memindahkan saldo antar dompet tanpa dihitung sebagai
-            pemasukan atau pengeluaran bulanan.
+            {t.transferNeutralInfo}
           </p>
         )}
 
         {/* Tanggal + Pintasan Hari Ini / Kemarin */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="tx-date">Tanggal</Label>
+            <Label htmlFor="tx-date">{t.dateLabel}</Label>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -847,7 +851,7 @@ function TransactionFormBody({
                     : "border-outline-variant text-muted-foreground hover:text-foreground"
                 )}
               >
-                Hari Ini
+                {messages.date.today}
               </button>
               <button
                 type="button"
@@ -861,7 +865,7 @@ function TransactionFormBody({
                     : "border-outline-variant text-muted-foreground hover:text-foreground"
                 )}
               >
-                Kemarin
+                {messages.date.yesterday}
               </button>
             </div>
           </div>
@@ -882,16 +886,16 @@ function TransactionFormBody({
         {/* Catatan Opsional */}
         <div className="space-y-1.5">
           <Label htmlFor="tx-note">
-            Catatan{" "}
+            {t.noteLabel}{" "}
             <span className="text-xs font-normal text-muted-foreground">
-              (opsional)
+              {t.noteOptional}
             </span>
           </Label>
           <Input
             id="tx-note"
             type="text"
             maxLength={250}
-            placeholder={NOTE_PLACEHOLDERS[watchedType]}
+            placeholder={notePlaceholders[watchedType]}
             aria-invalid={Boolean(form.formState.errors.note)}
             className="h-10 rounded-lg border-outline-variant"
             {...form.register("note")}
@@ -911,7 +915,7 @@ function TransactionFormBody({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Batal
+            {messages.common.cancel}
           </Button>
           <Button
             type="submit"
@@ -922,10 +926,10 @@ function TransactionFormBody({
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             )}
             {isSubmitting
-              ? "Menyimpan..."
+              ? messages.common.saving
               : isEditing
-                ? "Simpan Perubahan"
-                : "Simpan Transaksi"}
+                ? t.saveChanges
+                : t.saveTransaction}
           </Button>
         </DialogFooter>
       </form>

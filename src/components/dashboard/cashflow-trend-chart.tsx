@@ -13,8 +13,10 @@ import {
 import { BarChart3 } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 
+import { useLanguage } from "@/components/providers/language-provider";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { formatMonthLabel } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { MonthlyCashflowPoint } from "@/types/finance";
 
@@ -36,6 +38,7 @@ interface CustomTooltipProps {
 }
 
 function CashflowTooltip({ active, payload }: CustomTooltipProps) {
+  const { locale, messages } = useLanguage();
   const { formatAmount } = useFormatRupiah();
   if (!active || !payload || payload.length === 0) return null;
   const point = payload[0]?.payload;
@@ -46,13 +49,13 @@ function CashflowTooltip({ active, payload }: CustomTooltipProps) {
   return (
     <div className="rounded-xl border border-outline-variant bg-popover text-popover-foreground shadow-lg px-3.5 py-2.5 min-w-48">
       <p className="text-xs font-semibold text-foreground mb-2">
-        {formatMonthLabel(point.month)}
+        {formatMonthLabel(point.month, locale)}
       </p>
       <div className="flex flex-col gap-1.5 text-xs">
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span className="size-2 rounded-full bg-income shrink-0" />
-            Pemasukan
+            {messages.dashboard.income}
           </span>
           <span className="font-mono font-semibold tabular-nums text-income">
             {formatAmount(point.income)}
@@ -61,14 +64,16 @@ function CashflowTooltip({ active, payload }: CustomTooltipProps) {
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span className="size-2 rounded-full bg-primary-container dark:bg-primary shrink-0" />
-            Pengeluaran
+            {messages.dashboard.expense}
           </span>
           <span className="font-mono font-semibold tabular-nums text-danger">
             {formatAmount(point.expense)}
           </span>
         </div>
         <div className="mt-1 pt-1.5 border-t border-outline-variant/70 flex items-center justify-between gap-4">
-          <span className="text-muted-foreground font-medium">Arus Kas</span>
+          <span className="text-muted-foreground font-medium">
+            {messages.dashboard.cashflowLabel}
+          </span>
           <span
             className={cn(
               "font-mono font-semibold tabular-nums",
@@ -121,6 +126,8 @@ export function CashflowTrendChart({
   selectedMonth,
   className,
 }: CashflowTrendChartProps) {
+  const { locale, messages } = useLanguage();
+  const d = messages.dashboard;
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -140,15 +147,18 @@ export function CashflowTrendChart({
   }, [data, selectedMonth]);
 
   const srSummary = React.useMemo(() => {
-    if (!hasData) return "Belum ada data pemasukan atau pengeluaran dalam 6 bulan terakhir.";
-    if (isHidden) return "Grafik tren pemasukan dan pengeluaran 6 bulan terakhir (nominal disembunyikan).";
+    if (!hasData) return d.cashflowSrEmpty;
+    if (isHidden) return d.cashflowSrHidden;
     return data
-      .map(
-        (d) =>
-          `${formatMonthLabel(d.month)}: pemasukan ${formatAmount(d.income)}, pengeluaran ${formatAmount(d.expense)}`
+      .map((point) =>
+        interpolate(d.cashflowSrItem, {
+          month: formatMonthLabel(point.month, locale),
+          income: formatAmount(point.income),
+          expense: formatAmount(point.expense),
+        })
       )
       .join("; ");
-  }, [data, hasData, isHidden, formatAmount]);
+  }, [data, hasData, isHidden, formatAmount, locale, d]);
 
   return (
     <article
@@ -160,10 +170,10 @@ export function CashflowTrendChart({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">
-            Tren Pemasukan vs Pengeluaran
+            {d.cashflowChartTitle}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            6 bulan terakhir (tidak termasuk transfer)
+            {d.cashflowChartSubtitle}
           </p>
         </div>
 
@@ -173,14 +183,14 @@ export function CashflowTrendChart({
               className="size-2.5 rounded-full bg-income shrink-0"
               aria-hidden="true"
             />
-            <span>Pemasukan</span>
+            <span>{d.income}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="size-2.5 rounded-full bg-primary-container dark:bg-primary shrink-0"
               aria-hidden="true"
             />
-            <span>Pengeluaran</span>
+            <span>{d.expense}</span>
           </span>
         </div>
       </header>
@@ -194,10 +204,10 @@ export function CashflowTrendChart({
           </span>
           <div className="flex flex-col gap-0.5">
             <p className="text-sm font-semibold text-foreground">
-              Belum ada tren arus kas
+              {d.cashflowEmptyTitle}
             </p>
             <p className="text-xs text-muted-foreground max-w-xs">
-              Catat pemasukan atau pengeluaran untuk melihat perbandingan arus kas 6 bulan terakhir.
+              {d.cashflowEmptyDesc}
             </p>
           </div>
         </div>
@@ -256,7 +266,7 @@ export function CashflowTrendChart({
                 />
                 <Bar
                   dataKey="income"
-                  name="Pemasukan"
+                  name={d.income}
                   fill="var(--chart-1)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={22}
@@ -266,7 +276,7 @@ export function CashflowTrendChart({
                 />
                 <Bar
                   dataKey="expense"
-                  name="Pengeluaran"
+                  name={d.expense}
                   fill="var(--chart-2)"
                   radius={[5, 5, 0, 0]}
                   maxBarSize={22}

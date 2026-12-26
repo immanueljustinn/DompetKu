@@ -29,12 +29,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
 import { WalletFormDialog } from "@/components/wallets/wallet-form-dialog";
-import { WALLET_TYPE_LABELS } from "@/lib/constants";
 import { formatMonthLabel } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Wallet, WalletType } from "@/types/finance";
 
@@ -49,16 +50,14 @@ interface WalletStats {
 
 const FILTER_ORDER: FilterType[] = ["all", "bank", "ewallet", "cash"];
 
-const FILTER_LABELS: Record<FilterType, string> = {
-  all: "Semua",
-  bank: "Bank",
-  ewallet: "E-Wallet",
-  cash: "Tunai",
-};
-
 function WalletsSkeleton() {
+  const { messages } = useLanguage();
   return (
-    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Memuat daftar dompet">
+    <div
+      className="flex flex-col gap-6"
+      aria-busy="true"
+      aria-label={messages.wallets.loadingAria}
+    >
       <Skeleton className="h-32 w-full rounded-2xl" />
       <div className="flex gap-2">
         <Skeleton className="h-9 w-24 rounded-full" />
@@ -86,6 +85,15 @@ export function WalletsView() {
   } = useFinance();
   const { openTransactionModal } = useTransactionModal();
   const { formatAmount: formatRupiah, isHidden } = useFormatRupiah();
+  const { locale, messages } = useLanguage();
+  const w = messages.wallets;
+
+  const filterLabels: Record<FilterType, string> = {
+    all: messages.common.all,
+    bank: messages.enums.walletType.bank,
+    ewallet: messages.enums.walletType.ewallet,
+    cash: messages.enums.walletType.cash,
+  };
 
   const [filterType, setFilterType] = React.useState<FilterType>("all");
   const [formOpen, setFormOpen] = React.useState(false);
@@ -97,8 +105,11 @@ export function WalletsView() {
 
   const currentMonthKey = useCurrentMonthKey();
   const currentMonthLabel = React.useMemo(
-    () => (currentMonthKey ? formatMonthLabel(currentMonthKey) : "bulan ini"),
-    [currentMonthKey]
+    () =>
+      currentMonthKey
+        ? formatMonthLabel(currentMonthKey, locale)
+        : w.thisMonthFallback,
+    [currentMonthKey, locale, w.thisMonthFallback]
   );
 
   const walletStatsMap = React.useMemo(() => {
@@ -199,18 +210,18 @@ export function WalletsView() {
     try {
       const result = await deleteWallet(confirmWallet.id);
       if (result.action === "archived") {
-        toast.success(`Dompet "${confirmWallet.name}" telah diarsipkan.`, {
-          description:
-            "Riwayat transaksi terkait tetap aman dan bisa dipulihkan kapan saja.",
-        });
+        toast.success(
+          interpolate(w.toastArchived, { name: confirmWallet.name }),
+          { description: w.toastArchivedDesc }
+        );
       } else {
-        toast.success(`Dompet "${confirmWallet.name}" berhasil dihapus.`);
+        toast.success(
+          interpolate(w.toastDeleted, { name: confirmWallet.name })
+        );
       }
       setConfirmWallet(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal memproses dompet."
-      );
+      toast.error(err instanceof Error ? err.message : w.toastProcessError);
     } finally {
       setIsProcessing(false);
     }
@@ -220,11 +231,9 @@ export function WalletsView() {
     setRestoringId(wallet.id);
     try {
       await updateWallet(wallet.id, { is_archived: false });
-      toast.success(`Dompet "${wallet.name}" berhasil dipulihkan.`);
+      toast.success(interpolate(w.toastRestored, { name: wallet.name }));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal memulihkan dompet."
-      );
+      toast.error(err instanceof Error ? err.message : w.toastRestoreError);
     } finally {
       setRestoringId(null);
     }
@@ -241,11 +250,9 @@ export function WalletsView() {
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-            Dompet
+            {w.title}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola akun tunai, rekening bank, dan e-wallet Anda dalam satu tempat.
-          </p>
+          <p className="text-sm text-muted-foreground">{w.subtitle}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 shrink-0">
@@ -254,16 +261,12 @@ export function WalletsView() {
             variant="outline"
             disabled={!canTransfer}
             onClick={() => openTransactionModal({ defaultType: "transfer" })}
-            title={
-              canTransfer
-                ? "Catat transfer antar dompet"
-                : "Tambahkan minimal 2 dompet aktif untuk transfer"
-            }
+            title={canTransfer ? w.transferTitleReady : w.transferTitleNeedTwo}
             className="rounded-full border-outline-variant bg-surface-container-lowest dark:bg-surface-container-low hover:bg-surface-container-high h-10 px-3 sm:px-4 cursor-pointer"
           >
             <ArrowLeftRight className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="sm:hidden">Transfer</span>
-            <span className="hidden sm:inline">Transfer Antar Dompet</span>
+            <span className="sm:hidden">{w.transferShort}</span>
+            <span className="hidden sm:inline">{w.transferFull}</span>
           </Button>
 
           <Button
@@ -272,8 +275,8 @@ export function WalletsView() {
             className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-3 sm:px-5 cursor-pointer"
           >
             <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="sm:hidden">Tambah</span>
-            <span className="hidden sm:inline">Tambah Dompet</span>
+            <span className="sm:hidden">{w.addShort}</span>
+            <span className="hidden sm:inline">{w.addFull}</span>
           </Button>
         </div>
       </header>
@@ -293,12 +296,14 @@ export function WalletsView() {
         <>
           {/* Total Saldo Hero Banner (Adopsi Stitch + Responsif 3 Tipe) */}
           <section
-            aria-label="Ringkasan total saldo"
+            aria-label={w.summaryAria}
             className="rounded-2xl bg-primary-container text-on-primary-container p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
           >
             <div className="flex flex-col gap-1">
               <p className="text-xs sm:text-sm font-medium opacity-90">
-                Total Saldo Gabungan ({activeWallets.length} Dompet Aktif)
+                {interpolate(w.totalBalanceHeader, {
+                  count: activeWallets.length,
+                })}
               </p>
               <p className="font-display text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
                 <AnimatedRupiah
@@ -319,7 +324,7 @@ export function WalletsView() {
                   )}
                 >
                   <span className="text-xs opacity-85">
-                    {WALLET_TYPE_LABELS[type]} ({summary.byType[type].count})
+                    {messages.enums.walletType[type]} ({summary.byType[type].count})
                   </span>
                   <span className="font-mono text-sm sm:text-base font-semibold tabular-nums text-white">
                     <AnimatedRupiah
@@ -337,7 +342,7 @@ export function WalletsView() {
           {activeWallets.length > 0 && (
             <div
               role="group"
-              aria-label="Filter tipe dompet"
+              aria-label={w.filterAria}
               className="flex flex-wrap items-center gap-2"
             >
               {FILTER_ORDER.map((type) => {
@@ -365,7 +370,7 @@ export function WalletsView() {
                         className="bg-primary"
                       />
                     )}
-                    <span className="relative z-10">{FILTER_LABELS[type]}</span>
+                    <span className="relative z-10">{filterLabels[type]}</span>
                     <span
                       className={cn(
                         "relative z-10 rounded-full px-1.5 py-0.5 text-[11px] font-mono tabular-nums leading-none",
@@ -390,12 +395,9 @@ export function WalletsView() {
               </span>
               <div className="flex flex-col gap-1 max-w-md">
                 <h2 className="font-display text-lg font-semibold text-foreground">
-                  Belum ada dompet aktif
+                  {w.emptyTitle}
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  Tambahkan dompet tunai, rekening bank, atau e-wallet pertamamu
-                  untuk mulai memantau saldo.
-                </p>
+                <p className="text-sm text-muted-foreground">{w.emptyDesc}</p>
               </div>
               <Button
                 type="button"
@@ -403,13 +405,13 @@ export function WalletsView() {
                 className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 mt-1"
               >
                 <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                Tambah Dompet Pertama
+                {w.addFirstCta}
               </Button>
             </div>
           ) : filteredWallets.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low p-8 text-center flex flex-col items-center gap-3">
               <p className="text-sm text-muted-foreground">
-                Belum ada dompet bertipe <strong>{FILTER_LABELS[filterType]}</strong>.
+                {w.emptyTypePrefix} <strong>{filterLabels[filterType]}</strong>.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
@@ -418,7 +420,7 @@ export function WalletsView() {
                   onClick={() => setFilterType("all")}
                   className="rounded-full"
                 >
-                  Tampilkan Semua
+                  {w.showAll}
                 </Button>
                 <Button
                   type="button"
@@ -426,13 +428,13 @@ export function WalletsView() {
                   className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-                  Tambah Dompet
+                  {w.addFull}
                 </Button>
               </div>
             </div>
           ) : (
             <section
-              aria-label="Daftar dompet aktif"
+              aria-label={w.activeListAria}
               className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
             >
               <AnimatePresence mode="popLayout" initial={false}>
@@ -478,10 +480,12 @@ export function WalletsView() {
                                 variant="secondary"
                                 className="rounded-full text-[11px] font-medium px-2 py-0"
                               >
-                                {WALLET_TYPE_LABELS[wallet.type]}
+                                {messages.enums.walletType[wallet.type]}
                               </Badge>
                               <span className="text-xs text-muted-foreground">
-                                {stats.txCount} transaksi
+                                {interpolate(w.txCount, {
+                                  count: stats.txCount,
+                                })}
                               </span>
                             </div>
                           </div>
@@ -491,7 +495,7 @@ export function WalletsView() {
                       {/* Saldo Saat Ini */}
                       <div className="flex flex-col gap-0.5">
                         <span className="text-xs font-medium text-muted-foreground">
-                          Saldo Saat Ini
+                          {w.currentBalance}
                         </span>
                         <p
                           className={cn(
@@ -507,7 +511,10 @@ export function WalletsView() {
 
                       {/* Mini Arus Kas Bulan Ini (Adopsi Stitch) */}
                       <div
-                        aria-label={`Arus kas ${currentMonthLabel} untuk ${wallet.name}`}
+                        aria-label={interpolate(w.cashflowAria, {
+                          month: currentMonthLabel,
+                          name: wallet.name,
+                        })}
                         className="rounded-xl bg-surface-container-low dark:bg-surface-container p-3 grid grid-cols-2 gap-3"
                       >
                         <div className="flex flex-col gap-0.5 min-w-0">
@@ -517,7 +524,7 @@ export function WalletsView() {
                               strokeWidth={2}
                               aria-hidden="true"
                             />
-                            Masuk
+                            {w.inLabel}
                           </span>
                           <p
                             className={cn(
@@ -550,7 +557,7 @@ export function WalletsView() {
                               strokeWidth={2}
                               aria-hidden="true"
                             />
-                            Keluar
+                            {w.outLabel}
                           </span>
                           <p
                             className={cn(
@@ -581,7 +588,7 @@ export function WalletsView() {
                         href={`/transactions?walletId=${encodeURIComponent(wallet.id)}`}
                         className="text-xs sm:text-sm font-semibold text-primary hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
                       >
-                        Lihat Mutasi
+                        {w.viewHistory}
                       </Link>
 
                       <div className="flex items-center gap-2">
@@ -594,11 +601,15 @@ export function WalletsView() {
                               defaultWalletId: wallet.id,
                             })
                           }
-                          aria-label={`Transfer dari dompet ${wallet.name}`}
+                          aria-label={interpolate(w.transferFromAria, {
+                            name: wallet.name,
+                          })}
                           title={
                             canTransfer
-                              ? `Transfer dari ${wallet.name}`
-                              : "Perlu minimal 2 dompet aktif"
+                              ? interpolate(w.transferFromTitle, {
+                                  name: wallet.name,
+                                })
+                              : w.needTwoWalletsShort
                           }
                           className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-tertiary hover:bg-tertiary-container/25 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
                         >
@@ -612,8 +623,12 @@ export function WalletsView() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(wallet)}
-                          aria-label={`Edit dompet ${wallet.name}`}
-                          title={`Edit ${wallet.name}`}
+                          aria-label={interpolate(w.editAria, {
+                            name: wallet.name,
+                          })}
+                          title={interpolate(w.editTitle, {
+                            name: wallet.name,
+                          })}
                           className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
                         >
                           <Pencil
@@ -626,16 +641,14 @@ export function WalletsView() {
                         <button
                           type="button"
                           onClick={() => setConfirmWallet(wallet)}
-                          aria-label={
-                            willArchive
-                              ? `Arsipkan dompet ${wallet.name}`
-                              : `Hapus dompet ${wallet.name}`
-                          }
-                          title={
-                            willArchive
-                              ? `Arsipkan ${wallet.name}`
-                              : `Hapus ${wallet.name}`
-                          }
+                          aria-label={interpolate(
+                            willArchive ? w.archiveAria : w.deleteAria,
+                            { name: wallet.name }
+                          )}
+                          title={interpolate(
+                            willArchive ? w.archiveTitle : w.deleteTitle,
+                            { name: wallet.name }
+                          )}
                           className={cn(
                             "inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
                             willArchive
@@ -669,7 +682,7 @@ export function WalletsView() {
           {/* Bagian Dompet Diarsipkan (Collapsible) */}
           {archivedWallets.length > 0 && (
             <section
-              aria-label="Dompet diarsipkan"
+              aria-label={w.archivedSectionAria}
               className="rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container-low overflow-hidden"
             >
               <button
@@ -684,10 +697,12 @@ export function WalletsView() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="text-sm sm:text-base font-semibold text-foreground">
-                      Dompet Diarsipkan ({archivedWallets.length})
+                      {interpolate(w.archivedHeading, {
+                        count: archivedWallets.length,
+                      })}
                     </h2>
                     <p className="text-xs text-muted-foreground truncate">
-                      Riwayat transaksi tetap tersimpan dan dapat dipulihkan kapan saja.
+                      {w.archivedSubtitle}
                     </p>
                   </div>
                 </div>
@@ -721,7 +736,7 @@ export function WalletsView() {
                             {wallet.name}
                           </p>
                           <p className="text-xs text-muted-foreground font-mono tabular-nums">
-                            {WALLET_TYPE_LABELS[wallet.type]} &bull;{" "}
+                            {messages.enums.walletType[wallet.type]} &bull;{" "}
                             {formatRupiah(wallet.balance)}
                           </p>
                         </div>
@@ -737,7 +752,7 @@ export function WalletsView() {
                       >
                         <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                         <span>
-                          {restoringId === wallet.id ? "Memulihkan..." : "Pulihkan"}
+                          {restoringId === wallet.id ? w.restoring : w.restore}
                         </span>
                       </Button>
                     </div>
@@ -765,19 +780,20 @@ export function WalletsView() {
         onOpenChange={(open) => {
           if (!open) setConfirmWallet(null);
         }}
-        title={
-          confirmWillArchive
-            ? `Arsipkan dompet "${confirmWallet?.name ?? ""}"?`
-            : `Hapus dompet "${confirmWallet?.name ?? ""}"?`
-        }
+        title={interpolate(
+          confirmWillArchive ? w.confirmArchiveTitle : w.confirmDeleteTitle,
+          { name: confirmWallet?.name ?? "" }
+        )}
         description={
           confirmWillArchive
-            ? `Dompet ini sudah terhubung dengan ${
-                confirmStats?.txCount ?? 0
-              } transaksi atau jadwal rutin. Mengarsipkan akan menyembunyikannya dari daftar aktif, namun seluruh riwayat tetap aman dan dapat dipulihkan kapan saja.`
-            : "Dompet ini belum memiliki transaksi maupun jadwal rutin sehingga akan dihapus secara permanen."
+            ? interpolate(w.confirmArchiveDesc, {
+                count: confirmStats?.txCount ?? 0,
+              })
+            : w.confirmDeleteDesc
         }
-        confirmLabel={confirmWillArchive ? "Arsipkan Dompet" : "Hapus Dompet"}
+        confirmLabel={
+          confirmWillArchive ? w.confirmArchiveBtn : w.confirmDeleteBtn
+        }
         variant={confirmWillArchive ? "warning" : "destructive"}
         isLoading={isProcessing}
         onConfirm={handleConfirmDeleteOrArchive}

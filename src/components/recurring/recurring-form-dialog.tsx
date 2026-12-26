@@ -33,6 +33,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { RECURRING_FREQUENCY_OPTIONS } from "@/lib/constants";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import {
@@ -40,9 +41,10 @@ import {
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
-  recurringScheduleSchema,
+  createRecurringScheduleSchema,
   type RecurringScheduleFormValues,
 } from "@/lib/validations";
 import type {
@@ -121,7 +123,13 @@ function RecurringFormBody({
     createRecurringSchedule,
     updateRecurringSchedule,
   } = useFinance();
+  const { locale, messages } = useLanguage();
+  const r = messages.recurring;
   const { formatAmount } = useFormatRupiah();
+  const schema = React.useMemo(
+    () => createRecurringScheduleSchema(locale),
+    [locale]
+  );
 
   const isEditing = Boolean(schedule);
   const todayISO = React.useMemo(() => formatDateISO(new Date()), []);
@@ -146,7 +154,7 @@ function RecurringFormBody({
   );
 
   const form = useForm<RecurringScheduleFormValues>({
-    resolver: zodResolver(recurringScheduleSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       title: schedule?.title ?? "",
       type: initialType,
@@ -262,15 +270,14 @@ function RecurringFormBody({
           : await createRecurringSchedule(payload);
 
       toast.success(
-        isEditing
-          ? `Jadwal "${saved.title}" berhasil diperbarui.`
-          : `Jadwal "${saved.title}" berhasil ditambahkan.`
+        interpolate(isEditing ? r.toastUpdated : r.toastCreated, {
+          title: saved.title,
+        })
       );
       onClose();
       onSuccess?.(saved);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Gagal menyimpan jadwal rutin.";
+      const message = err instanceof Error ? err.message : r.toastSaveError;
       toast.error(message);
     }
   };
@@ -282,11 +289,10 @@ function RecurringFormBody({
     <>
       <DialogHeader className="gap-1">
         <DialogTitle className="font-display text-lg font-semibold text-foreground">
-          {isEditing ? "Edit Jadwal Rutin" : "Tambah Jadwal Rutin"}
+          {isEditing ? r.formEditTitle : r.formCreateTitle}
         </DialogTitle>
         <DialogDescription className="text-sm text-muted-foreground">
-          Jadwal rutin hanya menjadi pengingat — transaksi dicatat setelah Anda
-          mengonfirmasinya.
+          {r.formDesc}
         </DialogDescription>
       </DialogHeader>
 
@@ -294,7 +300,7 @@ function RecurringFormBody({
         {/* Tipe Transaksi */}
         <div
           role="tablist"
-          aria-label="Pilih tipe jadwal rutin"
+          aria-label={r.formTypeTabsAria}
           className="grid grid-cols-2 gap-2"
         >
           {TYPE_TABS.map((tab) => {
@@ -315,7 +321,7 @@ function RecurringFormBody({
                 )}
               >
                 <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
-                <span>{tab.label}</span>
+                <span>{messages.enums.categoryType[tab.value]}</span>
               </button>
             );
           })}
@@ -332,13 +338,13 @@ function RecurringFormBody({
               aria-hidden="true"
             />
             <p className="leading-relaxed">
-              Anda belum memiliki dompet aktif.{" "}
+              {r.noWalletsPrefix}{" "}
               <Link
                 href="/wallets"
                 onClick={onClose}
                 className="font-semibold underline underline-offset-2"
               >
-                Buat dompet terlebih dahulu
+                {r.noWalletsLink}
               </Link>
               .
             </p>
@@ -347,15 +353,15 @@ function RecurringFormBody({
 
         {/* Judul Jadwal */}
         <div className="space-y-1.5">
-          <Label htmlFor="rec-title">Judul Jadwal</Label>
+          <Label htmlFor="rec-title">{r.titleLabel}</Label>
           <Input
             id="rec-title"
             type="text"
             maxLength={80}
             placeholder={
               watchedType === "income"
-                ? "Contoh: Gaji Bulanan"
-                : "Contoh: Bayar Kos Bulanan, WiFi"
+                ? r.titlePlaceholderIncome
+                : r.titlePlaceholderExpense
             }
             aria-invalid={Boolean(form.formState.errors.title)}
             className="h-10 rounded-lg border-outline-variant"
@@ -370,7 +376,7 @@ function RecurringFormBody({
 
         {/* Nominal */}
         <div className="space-y-1.5">
-          <Label htmlFor="rec-amount">Nominal</Label>
+          <Label htmlFor="rec-amount">{r.amountLabel}</Label>
           <div className="relative">
             <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-base font-semibold text-muted-foreground">
               Rp
@@ -396,7 +402,7 @@ function RecurringFormBody({
         {/* Dompet & Kategori */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="rec-wallet">Dompet</Label>
+            <Label htmlFor="rec-wallet">{r.walletLabel}</Label>
             <Select
               value={watchedWalletId || null}
               onValueChange={(nextId) =>
@@ -420,11 +426,15 @@ function RecurringFormBody({
                       />
                       <span className="truncate font-medium text-foreground">
                         {selectedWallet.name}
-                        {selectedWallet.is_archived ? " (Arsip)" : ""}
+                        {selectedWallet.is_archived
+                          ? messages.transactions.archivedSuffix
+                          : ""}
                       </span>
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">Pilih dompet</span>
+                    <span className="text-muted-foreground">
+                      {r.selectWallet}
+                    </span>
                   )}
                 </SelectValue>
               </SelectTrigger>
@@ -449,7 +459,9 @@ function RecurringFormBody({
                         </span>
                         <span className="truncate">
                           {w.name}
-                          {w.is_archived ? " (Arsip)" : ""}
+                          {w.is_archived
+                            ? messages.transactions.archivedSuffix
+                            : ""}
                         </span>
                       </span>
                       <span className="shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
@@ -468,7 +480,7 @@ function RecurringFormBody({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="rec-category">Kategori</Label>
+            <Label htmlFor="rec-category">{r.categoryLabel}</Label>
             <Select
               value={watchedCategoryId || null}
               onValueChange={(nextId) =>
@@ -498,12 +510,14 @@ function RecurringFormBody({
                       </span>
                       <span className="truncate font-medium text-foreground">
                         {selectedCategory.name}
-                        {selectedCategory.is_archived ? " (Arsip)" : ""}
+                        {selectedCategory.is_archived
+                          ? messages.transactions.archivedSuffix
+                          : ""}
                       </span>
                     </span>
                   ) : (
                     <span className="text-muted-foreground">
-                      Pilih kategori
+                      {r.selectCategory}
                     </span>
                   )}
                 </SelectValue>
@@ -524,7 +538,9 @@ function RecurringFormBody({
                       </span>
                       <span className="truncate">
                         {c.name}
-                        {c.is_archived ? " (Arsip)" : ""}
+                        {c.is_archived
+                          ? messages.transactions.archivedSuffix
+                          : ""}
                       </span>
                     </span>
                   </SelectItem>
@@ -533,13 +549,13 @@ function RecurringFormBody({
             </Select>
             {hasNoCategories ? (
               <p className="text-xs text-warning">
-                Belum ada kategori aktif.{" "}
+                {r.noCategoriesPrefix}{" "}
                 <Link
                   href="/categories"
                   onClick={onClose}
                   className="font-semibold underline underline-offset-2"
                 >
-                  Buat kategori
+                  {r.noCategoriesLink}
                 </Link>
               </p>
             ) : (
@@ -554,7 +570,7 @@ function RecurringFormBody({
 
         {/* Frekuensi */}
         <div className="space-y-1.5">
-          <Label>Frekuensi</Label>
+          <Label>{r.frequencyLabel}</Label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {RECURRING_FREQUENCY_OPTIONS.map((option) => {
               const isSelected = watchedFrequency === option.value;
@@ -571,7 +587,7 @@ function RecurringFormBody({
                       : "border-outline-variant bg-background text-muted-foreground hover:bg-surface-container hover:text-foreground"
                   )}
                 >
-                  {option.label}
+                  {messages.enums.recurringFrequency[option.value]}
                 </button>
               );
             })}
@@ -580,7 +596,7 @@ function RecurringFormBody({
 
         {/* Tanggal Jatuh Tempo Berikutnya */}
         <div className="space-y-1.5">
-          <Label htmlFor="rec-next-date">Tanggal Jatuh Tempo Berikutnya</Label>
+          <Label htmlFor="rec-next-date">{r.nextDueDateLabel}</Label>
           <Input
             id="rec-next-date"
             type="date"
@@ -598,16 +614,16 @@ function RecurringFormBody({
         {/* Catatan Opsional */}
         <div className="space-y-1.5">
           <Label htmlFor="rec-note">
-            Catatan{" "}
+            {r.noteLabel}{" "}
             <span className="text-xs font-normal text-muted-foreground">
-              (opsional)
+              {r.noteOptional}
             </span>
           </Label>
           <Input
             id="rec-note"
             type="text"
             maxLength={250}
-            placeholder="Contoh: Nomor pelanggan atau keterangan tambahan"
+            placeholder={r.notePlaceholder}
             aria-invalid={Boolean(form.formState.errors.note)}
             className="h-10 rounded-lg border-outline-variant"
             {...form.register("note")}
@@ -623,10 +639,10 @@ function RecurringFormBody({
         <div className="flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-low dark:bg-surface-container px-3.5 py-3">
           <div className="space-y-0.5">
             <Label htmlFor="rec-active" className="cursor-pointer">
-              Jadwal Aktif
+              {r.activeSwitchLabel}
             </Label>
             <p className="text-xs text-muted-foreground">
-              Tampilkan pengingat saat tanggal jatuh tempo tiba.
+              {r.activeSwitchDesc}
             </p>
           </div>
           <Switch
@@ -648,7 +664,7 @@ function RecurringFormBody({
             onClick={onClose}
             disabled={isSubmitting}
           >
-            Batal
+            {messages.common.cancel}
           </Button>
           <Button
             type="submit"
@@ -659,10 +675,10 @@ function RecurringFormBody({
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             )}
             {isSubmitting
-              ? "Menyimpan..."
+              ? messages.common.saving
               : isEditing
-                ? "Simpan Perubahan"
-                : "Simpan Jadwal"}
+                ? r.saveChanges
+                : r.saveSchedule}
           </Button>
         </DialogFooter>
       </form>

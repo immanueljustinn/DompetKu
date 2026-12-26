@@ -5,9 +5,11 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { PieChart as PieChartIcon, Plus } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 
+import { useLanguage } from "@/components/providers/language-provider";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { Button } from "@/components/ui/button";
 import { formatMonthLabel } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CategorySpendingItem } from "@/types/finance";
 
@@ -38,10 +40,13 @@ interface CustomTooltipProps {
 }
 
 function CategoryTooltip({ active, payload }: CustomTooltipProps) {
+  const { locale, messages } = useLanguage();
   const { formatAmount } = useFormatRupiah();
   if (!active || !payload || payload.length === 0) return null;
   const slice = payload[0]?.payload;
   if (!slice) return null;
+
+  const numLocale = locale === "en" ? "en-US" : "id-ID";
 
   return (
     <div className="rounded-xl border border-outline-variant bg-popover text-popover-foreground shadow-lg px-3.5 py-2.5 min-w-44">
@@ -58,9 +63,11 @@ function CategoryTooltip({ active, payload }: CustomTooltipProps) {
         {formatAmount(slice.amount)}
       </p>
       <p className="text-[11px] text-muted-foreground mt-0.5">
-        {slice.percentage.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
+        {slice.percentage.toLocaleString(numLocale, { maximumFractionDigits: 1 })}%
         {" • "}
-        {slice.transactionCount} transaksi
+        {interpolate(messages.dashboard.txCount, {
+          count: slice.transactionCount,
+        })}
       </p>
     </div>
   );
@@ -72,6 +79,9 @@ export function CategorySpendingChart({
   onAddExpense,
   className,
 }: CategorySpendingChartProps) {
+  const { locale, messages } = useLanguage();
+  const d = messages.dashboard;
+  const numLocale = locale === "en" ? "en-US" : "id-ID";
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -119,28 +129,35 @@ export function CategorySpendingChart({
       })),
       {
         id: "__others__",
-        name: `Lainnya (${rest.length} kategori)`,
+        name: interpolate(d.categoryOthers, { count: rest.length }),
         color: "#8B716C",
         amount: restAmount,
         percentage: restPercentage,
         transactionCount: restCount,
       },
     ];
-  }, [items, totalExpense]);
+  }, [items, totalExpense, d.categoryOthers]);
+
+  const monthLabel = formatMonthLabel(selectedMonth, locale);
 
   const srSummary = React.useMemo(() => {
     if (slices.length === 0) {
-      return `Belum ada pengeluaran pada bulan ${formatMonthLabel(selectedMonth)}.`;
+      return interpolate(d.categorySrEmpty, { month: monthLabel });
     }
     if (isHidden) {
-      return `Distribusi pengeluaran ${formatMonthLabel(selectedMonth)} (nominal disembunyikan): ${slices
-        .map((s) => `${s.name} ${s.percentage}%`)
-        .join(", ")}.`;
+      return interpolate(d.categorySrHidden, {
+        month: monthLabel,
+        details: slices.map((s) => `${s.name} ${s.percentage}%`).join(", "),
+      });
     }
-    return `Total pengeluaran ${formatMonthLabel(selectedMonth)} sebesar ${formatAmount(totalExpense)}: ${slices
-      .map((s) => `${s.name} ${s.percentage}% (${formatAmount(s.amount)})`)
-      .join(", ")}.`;
-  }, [slices, selectedMonth, totalExpense, isHidden, formatAmount]);
+    return interpolate(d.categorySrTotal, {
+      month: monthLabel,
+      total: formatAmount(totalExpense),
+      details: slices
+        .map((s) => `${s.name} ${s.percentage}% (${formatAmount(s.amount)})`)
+        .join(", "),
+    });
+  }, [slices, monthLabel, totalExpense, isHidden, formatAmount, d]);
 
   return (
     <article
@@ -151,10 +168,10 @@ export function CategorySpendingChart({
     >
       <header>
         <h2 className="font-sans text-base sm:text-lg font-semibold text-foreground">
-          Pengeluaran per Kategori
+          {d.categoryChartTitle}
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Distribusi bulan {formatMonthLabel(selectedMonth)}
+          {interpolate(d.categoryChartSubtitle, { month: monthLabel })}
         </p>
       </header>
 
@@ -167,10 +184,10 @@ export function CategorySpendingChart({
           </span>
           <div className="flex flex-col gap-0.5">
             <p className="text-sm font-semibold text-foreground">
-              Belum ada pengeluaran bulan ini
+              {d.categoryEmptyTitle}
             </p>
             <p className="text-xs text-muted-foreground max-w-xs">
-              Pengeluaran yang Anda catat akan langsung dikelompokkan berdasarkan kategori di sini.
+              {d.categoryEmptyDesc}
             </p>
           </div>
           <Button
@@ -181,7 +198,7 @@ export function CategorySpendingChart({
             className="rounded-full mt-1 cursor-pointer"
           >
             <Plus className="size-3.5" strokeWidth={2} aria-hidden="true" />
-            <span>Catat Pengeluaran</span>
+            <span>{d.recordExpenseCta}</span>
           </Button>
         </div>
       ) : (
@@ -190,10 +207,16 @@ export function CategorySpendingChart({
           <div className="relative size-44 shrink-0 flex items-center justify-center">
             <div
               className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-4"
-              title={isHidden ? undefined : `Total pengeluaran: ${formatAmount(totalExpense)}`}
+              title={
+                isHidden
+                  ? undefined
+                  : interpolate(d.totalExpenseTitle, {
+                      amount: formatAmount(totalExpense),
+                    })
+              }
             >
               <span className="text-[11px] font-medium text-muted-foreground">
-                Total
+                {d.totalLabel}
               </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-foreground leading-tight mt-0.5">
                 {formatAmount(totalExpense, { compact: true })}
@@ -265,8 +288,8 @@ export function CategorySpendingChart({
                     onMouseLeave={() => setHoveredId(null)}
                     title={
                       isHidden
-                        ? `${slice.name} (${slice.transactionCount} transaksi)`
-                        : `${slice.name}: ${formatAmount(slice.amount)} (${slice.transactionCount} transaksi)`
+                        ? `${slice.name} (${interpolate(d.txCount, { count: slice.transactionCount })})`
+                        : `${slice.name}: ${formatAmount(slice.amount)} (${interpolate(d.txCount, { count: slice.transactionCount })})`
                     }
                     className={cn(
                       "w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 -mx-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -290,7 +313,7 @@ export function CategorySpendingChart({
                         {formatAmount(slice.amount, { compact: true })}
                       </span>
                       <span className="text-muted-foreground w-10 text-right">
-                        {slice.percentage.toLocaleString("id-ID", {
+                        {slice.percentage.toLocaleString(numLocale, {
                           maximumFractionDigits: 1,
                         })}
                         %

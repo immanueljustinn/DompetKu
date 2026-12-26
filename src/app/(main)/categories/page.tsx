@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { CategoriesView } from "@/components/categories/categories-view";
 
 export const metadata: Metadata = {
-  title: "Kategori — DompetKu",
+  title: "Kategori",
   description:
-    "Atur kategori bawaan dan custom untuk mengelompokkan pemasukan serta pengeluaran.",
+    "Atur kategori bawaan dan kustom untuk mengelompokkan pemasukan serta pengeluaran.",
 };
 
 export default function CategoriesPage() {

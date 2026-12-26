@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata: Metadata = {
-  title: "Pengaturan — DompetKu",
+  title: "Pengaturan",
   description:
     "Kelola informasi profil, preferensi tema tampilan Terang/Gelap/Sistem, reset data Mode Demo, dan sesi akun.",
 };

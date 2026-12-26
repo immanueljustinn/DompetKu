@@ -26,11 +26,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import {
   DEFAULT_WALLET_META_BY_TYPE,
   ONBOARDING_CATEGORY_POOL,
   ONBOARDING_PROFILES,
-  WALLET_TYPE_LABELS,
   WALLET_TYPE_OPTIONS,
   type OnboardingProfileId,
 } from "@/lib/constants";
@@ -39,6 +39,7 @@ import {
   formatRupiahInput,
   parseRupiahInput,
 } from "@/lib/format";
+import { interpolate, type Messages } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { WalletType } from "@/types/finance";
 
@@ -50,12 +51,6 @@ interface WalletDraft {
   type: WalletType;
   balanceText: string;
 }
-
-const STEP_ITEMS: { step: WizardStep; label: string }[] = [
-  { step: 1, label: "Profil & Kategori" },
-  { step: 2, label: "Dompet" },
-  { step: 3, label: "Ringkasan" },
-];
 
 const MAX_ONBOARDING_WALLETS = 10;
 
@@ -74,14 +69,17 @@ const DEFAULT_WALLET_NAMES = new Set(
   )
 );
 
-function validateWalletDrafts(drafts: WalletDraft[]): {
+function validateWalletDrafts(
+  drafts: WalletDraft[],
+  o: Messages["onboarding"]
+): {
   valid: boolean;
   message: string | null;
 } {
   if (drafts.length === 0) {
     return {
       valid: false,
-      message: "Tambahkan minimal 1 dompet untuk mulai mencatat.",
+      message: o.valMinWallet,
     };
   }
 
@@ -91,20 +89,22 @@ function validateWalletDrafts(drafts: WalletDraft[]): {
     if (!trimmed) {
       return {
         valid: false,
-        message: "Semua dompet wajib memiliki nama.",
+        message: o.valWalletNameRequired,
       };
     }
     if (trimmed.length > 60) {
       return {
         valid: false,
-        message: `Nama dompet "${trimmed.slice(0, 20)}..." maksimal 60 karakter.`,
+        message: interpolate(o.valWalletNameMax, {
+          name: trimmed.slice(0, 20),
+        }),
       };
     }
     const normalized = trimmed.toLowerCase();
     if (seenNames.has(normalized)) {
       return {
         valid: false,
-        message: `Nama dompet "${trimmed}" duplikat. Gunakan nama berbeda.`,
+        message: interpolate(o.valWalletNameDup, { name: trimmed }),
       };
     }
     seenNames.add(normalized);
@@ -113,13 +113,13 @@ function validateWalletDrafts(drafts: WalletDraft[]): {
     if (parsedBalance < 0) {
       return {
         valid: false,
-        message: `Saldo awal dompet "${trimmed}" tidak boleh kurang dari Rp 0.`,
+        message: interpolate(o.valBalanceMin, { name: trimmed }),
       };
     }
     if (parsedBalance > 1_000_000_000_000) {
       return {
         valid: false,
-        message: `Saldo awal dompet "${trimmed}" melebihi batas maksimum.`,
+        message: interpolate(o.valBalanceMax, { name: trimmed }),
       };
     }
   }
@@ -129,6 +129,36 @@ function validateWalletDrafts(drafts: WalletDraft[]): {
 
 export function OnboardingDialog() {
   const { needsOnboarding, user, completeOnboardingWithSetup } = useFinance();
+  const { messages } = useLanguage();
+  const o = messages.onboarding;
+
+  const profileCopy: Record<
+    OnboardingProfileId,
+    { label: string; description: string }
+  > = {
+    employee: {
+      label: o.profileEmployeeLabel,
+      description: o.profileEmployeeDesc,
+    },
+    student: {
+      label: o.profileStudentLabel,
+      description: o.profileStudentDesc,
+    },
+    freelancer: {
+      label: o.profileFreelancerLabel,
+      description: o.profileFreelancerDesc,
+    },
+    general: {
+      label: o.profileGeneralLabel,
+      description: o.profileGeneralDesc,
+    },
+  };
+
+  const stepItems: { step: WizardStep; label: string }[] = [
+    { step: 1, label: o.step1Label },
+    { step: 2, label: o.step2Label },
+    { step: 3, label: o.step3Label },
+  ];
 
   const [step, setStep] = React.useState<WizardStep>(1);
   const [stepDirection, setStepDirection] = React.useState<1 | -1>(1);
@@ -176,19 +206,19 @@ export function OnboardingDialog() {
     if (!selectedProfileId) {
       return {
         valid: false,
-        message: "Pilih salah satu profil di atas untuk melanjutkan.",
+        message: o.valPickProfile,
       };
     }
     if (selectedExpenseCategories.length === 0) {
       return {
         valid: false,
-        message: "Pilih minimal 1 kategori Pengeluaran.",
+        message: o.valMinExpense,
       };
     }
     if (selectedIncomeCategories.length === 0) {
       return {
         valid: false,
-        message: "Pilih minimal 1 kategori Pemasukan.",
+        message: o.valMinIncome,
       };
     }
     return { valid: true, message: null };
@@ -196,9 +226,12 @@ export function OnboardingDialog() {
     selectedProfileId,
     selectedExpenseCategories.length,
     selectedIncomeCategories.length,
+    o.valPickProfile,
+    o.valMinExpense,
+    o.valMinIncome,
   ]);
 
-  const step2Validation = validateWalletDrafts(walletDrafts);
+  const step2Validation = validateWalletDrafts(walletDrafts, o);
 
   const totalInitialBalance = walletDrafts.reduce(
     (sum, draft) => sum + Math.max(0, parseRupiahInput(draft.balanceText)),
@@ -208,7 +241,9 @@ export function OnboardingDialog() {
   if (!needsOnboarding) return null;
 
   const displayName =
-    user?.fullName?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "teman";
+    user?.fullName?.split(" ")[0] ??
+    user?.email?.split("@")[0] ??
+    o.friendFallback;
 
   const handleSelectProfile = (profileId: OnboardingProfileId) => {
     const preset = ONBOARDING_PROFILES.find((p) => p.id === profileId);
@@ -304,7 +339,7 @@ export function OnboardingDialog() {
       if (hasNegativeSign) {
         return {
           ...prev,
-          [tempId]: "Saldo tidak boleh kurang dari Rp 0.",
+          [tempId]: messages.validation.balanceMin,
         };
       }
       if (!(tempId in prev)) return prev;
@@ -362,15 +397,16 @@ export function OnboardingDialog() {
         categories: categoriesPayload,
       });
 
-      toast.success("DompetKu siap digunakan!", {
-        description: `${walletsPayload.length} dompet dan ${categoriesPayload.length} kategori berhasil disiapkan.`,
+      toast.success(o.toastReadyTitle, {
+        description: interpolate(o.toastReadyDesc, {
+          wallets: walletsPayload.length,
+          categories: categoriesPayload.length,
+        }),
       });
     } catch (err) {
-      toast.error("Gagal menyimpan pengaturan awal.", {
+      toast.error(o.toastSaveErrorTitle, {
         description:
-          err instanceof Error
-            ? err.message
-            : "Silakan coba beberapa saat lagi.",
+          err instanceof Error ? err.message : o.toastSaveErrorFallback,
       });
       setIsSubmitting(false);
     }
@@ -378,19 +414,16 @@ export function OnboardingDialog() {
 
   const headerCopy: Record<WizardStep, { title: string; subtitle: string }> = {
     1: {
-      title: `Selamat datang, ${displayName}!`,
-      subtitle:
-        "Pilih profil yang paling menggambarkan aktivitas keuanganmu, lalu sesuaikan kategori yang ingin dipakai.",
+      title: interpolate(o.step1Title, { name: displayName }),
+      subtitle: o.step1Subtitle,
     },
     2: {
-      title: "Dompet yang Kamu Miliki",
-      subtitle:
-        "Tambahkan dompet harianmu (Tunai, Rekening Bank, atau E-Wallet). Saldo awal opsional dan bisa diatur nanti.",
+      title: o.step2Title,
+      subtitle: o.step2Subtitle,
     },
     3: {
-      title: "Ringkasan Pengaturan Awal",
-      subtitle:
-        "Periksa kembali dompet dan kategori pilihanmu sebelum mulai mencatat di DompetKu.",
+      title: o.step3Title,
+      subtitle: o.step3Subtitle,
     },
   };
 
@@ -412,20 +445,20 @@ export function OnboardingDialog() {
                 />
               </span>
               <span className="font-display text-sm font-semibold text-foreground">
-                Pengaturan Awal DompetKu
+                {o.brandTitle}
               </span>
             </div>
             <span className="text-xs font-semibold text-muted-foreground">
-              Langkah {step} dari 3
+              {interpolate(o.stepCounter, { step })}
             </span>
           </div>
 
           {/* Stepper Bar */}
           <ol
-            aria-label="Tahapan pengaturan awal"
+            aria-label={o.stepperAria}
             className="grid grid-cols-3 gap-2"
           >
-            {STEP_ITEMS.map((item) => {
+            {stepItems.map((item) => {
               const isActive = step === item.step;
               const isCompleted = step > item.step;
               return (
@@ -485,15 +518,16 @@ export function OnboardingDialog() {
             <>
               <div className="flex flex-col gap-2.5">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  1. Pilih Profil Cepat
+                  {o.chooseProfileHeading}
                 </span>
                 <div
                   role="radiogroup"
-                  aria-label="Profil keuangan pengguna"
+                  aria-label={o.profileRadiogroupAria}
                   className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                 >
                   {ONBOARDING_PROFILES.map((profile) => {
                     const isSelected = selectedProfileId === profile.id;
+                    const pCopy = profileCopy[profile.id];
                     return (
                       <button
                         key={profile.id}
@@ -526,7 +560,7 @@ export function OnboardingDialog() {
                         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-display text-sm font-semibold text-foreground">
-                              {profile.label}
+                              {pCopy.label}
                             </span>
                             {isSelected ? (
                               <CheckCircle2
@@ -542,7 +576,7 @@ export function OnboardingDialog() {
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground leading-relaxed text-pretty">
-                            {profile.description}
+                            {pCopy.description}
                           </p>
                         </div>
                       </button>
@@ -556,18 +590,21 @@ export function OnboardingDialog() {
                 <div className="flex flex-col gap-4 pt-2 border-t border-outline-variant">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      2. Sesuaikan Kategori ({selectedCategoryKeys.length}{" "}
-                      dipilih)
+                      {interpolate(o.customizeCategoriesHeading, {
+                        count: selectedCategoryKeys.length,
+                      })}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      Klik chip untuk aktif / nonaktif
+                      {o.customizeCategoriesHint}
                     </span>
                   </div>
 
                   {/* Pengeluaran */}
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-semibold text-foreground">
-                      Pengeluaran ({selectedExpenseCategories.length})
+                      {interpolate(o.expenseCount, {
+                        count: selectedExpenseCategories.length,
+                      })}
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {EXPENSE_POOL.map((cat) => {
@@ -607,7 +644,9 @@ export function OnboardingDialog() {
                   {/* Pemasukan */}
                   <div className="flex flex-col gap-2">
                     <span className="text-xs font-semibold text-foreground">
-                      Pemasukan ({selectedIncomeCategories.length})
+                      {interpolate(o.incomeCount, {
+                        count: selectedIncomeCategories.length,
+                      })}
                     </span>
                     <div className="flex flex-wrap gap-2">
                       {INCOME_POOL.map((cat) => {
@@ -646,8 +685,7 @@ export function OnboardingDialog() {
                 </div>
               ) : (
                 <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/50 px-4 py-5 text-center text-xs text-muted-foreground">
-                  Pilih salah satu profil di atas untuk menampilkan paket
-                  kategori yang langsung bisa kamu sesuaikan.
+                  {o.pickProfilePrompt}
                 </div>
               )}
             </>
@@ -683,7 +721,9 @@ export function OnboardingDialog() {
                             />
                           </span>
                           <span className="text-xs font-semibold text-foreground">
-                            Dompet #{index + 1}
+                            {interpolate(o.walletIndexLabel, {
+                              index: index + 1,
+                            })}
                           </span>
                         </div>
 
@@ -691,7 +731,9 @@ export function OnboardingDialog() {
                           <button
                             type="button"
                             onClick={() => handleRemoveWallet(draft.tempId)}
-                            aria-label={`Hapus dompet ${index + 1}`}
+                            aria-label={interpolate(o.removeWalletAria, {
+                              index: index + 1,
+                            })}
                             className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-danger hover:bg-danger-container/60 transition-colors cursor-pointer"
                           >
                             <Trash2
@@ -699,7 +741,7 @@ export function OnboardingDialog() {
                               strokeWidth={1.75}
                               aria-hidden="true"
                             />
-                            <span>Hapus</span>
+                            <span>{messages.common.delete}</span>
                           </button>
                         )}
                       </div>
@@ -723,7 +765,7 @@ export function OnboardingDialog() {
                                   : "bg-card dark:bg-surface-container text-muted-foreground border border-outline-variant hover:text-foreground"
                               )}
                             >
-                              {opt.label}
+                              {messages.enums.walletType[opt.value]}
                             </button>
                           );
                         })}
@@ -736,13 +778,13 @@ export function OnboardingDialog() {
                             htmlFor={`wallet-name-${draft.tempId}`}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Nama Dompet
+                            {o.walletNameLabel}
                           </Label>
                           <Input
                             id={`wallet-name-${draft.tempId}`}
                             value={draft.name}
                             maxLength={60}
-                            placeholder={meta.placeholder}
+                            placeholder={messages.enums.walletPlaceholder[draft.type]}
                             onChange={(e) =>
                               handleUpdateWalletName(
                                 draft.tempId,
@@ -758,9 +800,9 @@ export function OnboardingDialog() {
                             htmlFor={`wallet-balance-${draft.tempId}`}
                             className="text-xs font-medium text-muted-foreground"
                           >
-                            Saldo Awal{" "}
+                            {o.initialBalanceLabel}{" "}
                             <span className="font-normal opacity-75">
-                              (Opsional)
+                              {o.optionalLabel}
                             </span>
                           </Label>
                           <div className="relative flex items-center">
@@ -803,7 +845,10 @@ export function OnboardingDialog() {
               >
                 <Plus className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
                 <span>
-                  Tambah Dompet ({walletDrafts.length}/{MAX_ONBOARDING_WALLETS})
+                  {interpolate(o.addWalletBtn, {
+                    count: walletDrafts.length,
+                    max: MAX_ONBOARDING_WALLETS,
+                  })}
                 </span>
               </button>
 
@@ -830,7 +875,9 @@ export function OnboardingDialog() {
               <div className="rounded-2xl bg-primary-container text-on-primary-container p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs font-medium opacity-90">
-                    Total Saldo Awal ({walletDrafts.length} Dompet)
+                    {interpolate(o.totalInitialBalance, {
+                      count: walletDrafts.length,
+                    })}
                   </span>
                   <p className="font-display text-2xl sm:text-3xl font-bold tabular-nums text-primary-foreground">
                     {formatRupiah(totalInitialBalance)}
@@ -843,7 +890,7 @@ export function OnboardingDialog() {
                       className="w-3.5 h-3.5 text-primary"
                       aria-hidden="true"
                     />
-                    <span>{selectedProfile.label}</span>
+                    <span>{profileCopy[selectedProfile.id].label}</span>
                   </span>
                 )}
               </div>
@@ -851,7 +898,9 @@ export function OnboardingDialog() {
               {/* Daftar Dompet */}
               <div className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Dompet yang Akan Dibuat ({walletDrafts.length})
+                  {interpolate(o.walletsToCreate, {
+                    count: walletDrafts.length,
+                  })}
                 </span>
                 <ul className="flex flex-col divide-y divide-outline-variant/60">
                   {walletDrafts.map((draft) => {
@@ -881,7 +930,7 @@ export function OnboardingDialog() {
                               {draft.name.trim()}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {WALLET_TYPE_LABELS[draft.type]}
+                              {messages.enums.walletType[draft.type]}
                             </p>
                           </div>
                         </div>
@@ -897,15 +946,18 @@ export function OnboardingDialog() {
               {/* Ringkasan Kategori */}
               <div className="rounded-2xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Kategori yang Akan Dibuat (
-                  {selectedExpenseCategories.length +
-                    selectedIncomeCategories.length}
-                  )
+                  {interpolate(o.categoriesToCreate, {
+                    count:
+                      selectedExpenseCategories.length +
+                      selectedIncomeCategories.length,
+                  })}
                 </span>
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-semibold text-foreground mr-1">
-                      Pengeluaran ({selectedExpenseCategories.length}):
+                      {interpolate(o.expenseSummaryLabel, {
+                        count: selectedExpenseCategories.length,
+                      })}
                     </span>
                     {selectedExpenseCategories.map((cat) => (
                       <span
@@ -923,7 +975,9 @@ export function OnboardingDialog() {
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-xs font-semibold text-foreground mr-1">
-                      Pemasukan ({selectedIncomeCategories.length}):
+                      {interpolate(o.incomeSummaryLabel, {
+                        count: selectedIncomeCategories.length,
+                      })}
                     </span>
                     {selectedIncomeCategories.map((cat) => (
                       <span
@@ -943,8 +997,7 @@ export function OnboardingDialog() {
               </div>
 
               <p className="text-xs text-muted-foreground text-pretty">
-                Semua dompet, kategori, anggaran bulanan, dan jadwal rutin tetap
-                dapat kamu tambah atau ubah kapan saja di dalam aplikasi.
+                {o.summaryFootnote}
               </p>
             </div>
           )}
@@ -967,12 +1020,16 @@ export function OnboardingDialog() {
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span>Kembali</span>
+                <span>{messages.common.back}</span>
               </button>
             ) : (
               <p className="text-xs font-medium text-muted-foreground">
                 {step1Validation.message ??
-                  `Profil: ${selectedProfile?.label ?? ""}`}
+                  (selectedProfile
+                    ? interpolate(o.selectedProfileLabel, {
+                        label: profileCopy[selectedProfile.id].label,
+                      })
+                    : "")}
               </p>
             )}
           </div>
@@ -987,7 +1044,7 @@ export function OnboardingDialog() {
               onClick={handleNext}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground px-6 py-2.5 text-sm font-semibold transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
             >
-              <span>Lanjutkan</span>
+              <span>{o.continueBtn}</span>
               <ArrowRight
                 className="w-4 h-4 shrink-0"
                 strokeWidth={1.75}
@@ -1007,7 +1064,7 @@ export function OnboardingDialog() {
                     className="w-4 h-4 animate-spin shrink-0"
                     aria-hidden="true"
                   />
-                  <span>Menyimpan Pengaturan...</span>
+                  <span>{o.savingBtn}</span>
                 </>
               ) : (
                 <>
@@ -1016,7 +1073,7 @@ export function OnboardingDialog() {
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <span>Mulai Gunakan DompetKu</span>
+                  <span>{o.finishBtn}</span>
                 </>
               )}
             </button>

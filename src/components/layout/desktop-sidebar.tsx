@@ -15,6 +15,8 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
+import { interpolate } from "@/lib/i18n";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import { APP_NAV_ITEMS, isNavItemActive } from "@/components/layout/nav-items";
 import {
@@ -47,15 +49,18 @@ export function DesktopSidebar({
 }: DesktopSidebarProps) {
   const pathname = usePathname();
   const { mode, user } = useFinance();
+  const { messages } = useLanguage();
   const { openTransactionModal } = useTransactionModal();
 
   const displayName =
     mode === "demo"
-      ? "Pengguna Demo"
-      : user?.fullName ?? user?.email?.split("@")[0] ?? "Pengguna";
+      ? messages.shell.demoUser
+      : user?.fullName ?? user?.email?.split("@")[0] ?? messages.shell.defaultUser;
 
   const displaySubtitle =
-    mode === "demo" ? "Mode Demo Lokal" : user?.email ?? "Akun Google";
+    mode === "demo"
+      ? messages.shell.localDemoMode
+      : user?.email ?? messages.shell.googleAccount;
 
   const handleResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") {
@@ -103,13 +108,13 @@ export function DesktopSidebar({
             strokeWidth={2.25}
             aria-hidden="true"
           />
-          <span className="truncate">Catat Transaksi</span>
+          <span className="truncate">{messages.shell.recordTransaction}</span>
         </motion.button>
       </div>
 
       {/* Main Navigation */}
       <nav
-        aria-label="Navigasi utama"
+        aria-label={messages.shell.mainNavAria}
         data-lenis-prevent
         className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-1"
       >
@@ -118,6 +123,7 @@ export function DesktopSidebar({
           const active = isNavItemActive(pathname, item.href);
           const showDueBadge =
             item.href === "/recurring" && dueRecurringCount > 0;
+          const navCopy = messages.nav[item.key];
 
           return (
             <Link
@@ -149,10 +155,12 @@ export function DesktopSidebar({
                 strokeWidth={active ? 2 : 1.75}
                 aria-hidden="true"
               />
-              <span className="relative z-10 flex-1 truncate">{item.label}</span>
+              <span className="relative z-10 flex-1 truncate">{navCopy.label}</span>
               {showDueBadge && (
                 <span
-                  aria-label={`${dueRecurringCount} jadwal jatuh tempo`}
+                  aria-label={interpolate(messages.shell.dueSchedulesAria, {
+                    count: dueRecurringCount,
+                  })}
                   className="relative z-10 inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-warning-container text-on-warning-container font-mono text-[11px] font-semibold tabular-nums"
                 >
                   {dueRecurringCount}
@@ -205,7 +213,9 @@ export function DesktopSidebar({
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="truncate">
-              {mode === "demo" ? "Keluar Demo" : "Keluar"}
+              {mode === "demo"
+                ? messages.shell.exitDemo
+                : messages.shell.signOut}
             </span>
           </button>
         </div>
@@ -215,12 +225,12 @@ export function DesktopSidebar({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Ubah lebar sidebar"
+        aria-label={messages.shell.resizeSidebarAria}
         aria-valuemin={SIDEBAR_MIN_WIDTH}
         aria-valuemax={SIDEBAR_MAX_WIDTH}
         aria-valuenow={width}
         tabIndex={0}
-        title="Seret untuk mengubah lebar sidebar (klik ganda untuk reset)"
+        title={messages.shell.resizeSidebarTitle}
         onPointerDown={onStartResize}
         onDoubleClick={onResetWidth}
         onKeyDown={handleResizeKeyDown}

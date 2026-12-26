@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
+import { interpolate } from "@/lib/i18n";
 import { useTransactionModal } from "@/components/layout/transaction-modal-context";
 import {
   APP_NAV_ITEMS,
@@ -46,6 +48,7 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const pathname = usePathname();
   const { mode, user, resetDemoData } = useFinance();
+  const { messages } = useLanguage();
   const { openTransactionModal } = useTransactionModal();
   const [moreOpen, setMoreOpen] = React.useState(false);
   const [isResetting, setIsResetting] = React.useState(false);
@@ -73,20 +76,22 @@ export function MobileBottomNav({
 
   const displayName =
     mode === "demo"
-      ? "Pengguna Demo"
-      : user?.fullName ?? user?.email?.split("@")[0] ?? "Pengguna";
+      ? messages.shell.demoUser
+      : user?.fullName ?? user?.email?.split("@")[0] ?? messages.shell.defaultUser;
 
   const displaySubtitle =
-    mode === "demo" ? "Mode Demo Lokal" : user?.email ?? "Akun Google";
+    mode === "demo"
+      ? messages.shell.localDemoMode
+      : user?.email ?? messages.shell.googleAccount;
 
   const handleResetDemo = async () => {
     setIsResetting(true);
     try {
       await resetDemoData();
-      toast.success("Data Mode Demo telah direset ke kondisi awal.");
+      toast.success(messages.shell.resetDemoSuccess);
       setMoreOpen(false);
     } catch {
-      toast.error("Gagal mereset data demo.");
+      toast.error(messages.shell.resetDemoErrorShort);
     } finally {
       setIsResetting(false);
     }
@@ -95,6 +100,7 @@ export function MobileBottomNav({
   const renderPrimaryTab = (item: (typeof APP_NAV_ITEMS)[number]) => {
     const Icon = item.icon;
     const active = isNavItemActive(pathname, item.href);
+    const navCopy = messages.nav[item.key];
 
     return (
       <Link
@@ -121,7 +127,7 @@ export function MobileBottomNav({
           strokeWidth={active ? 2.1 : 1.75}
           aria-hidden="true"
         />
-        <span className="truncate">{item.shortLabel ?? item.label}</span>
+        <span className="truncate">{navCopy.shortLabel ?? navCopy.label}</span>
       </Link>
     );
   };
@@ -129,7 +135,7 @@ export function MobileBottomNav({
   return (
     <>
       <nav
-        aria-label="Navigasi mobile"
+        aria-label={messages.shell.mobileNavAria}
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-outline-variant bg-surface-container-low/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 items-center h-16 px-1">
@@ -141,7 +147,7 @@ export function MobileBottomNav({
             <motion.button
               type="button"
               onClick={() => openTransactionModal()}
-              aria-label="Catat Transaksi"
+              aria-label={messages.shell.recordTransaction}
               whileHover={{ scale: 1.06 }}
               whileTap={{ scale: 0.9 }}
               transition={SNAPPY_SPRING}
@@ -182,12 +188,14 @@ export function MobileBottomNav({
               />
               {dueRecurringCount > 0 && (
                 <span
-                  aria-label={`${dueRecurringCount} jadwal jatuh tempo`}
+                  aria-label={interpolate(messages.shell.dueSchedulesAria, {
+                    count: dueRecurringCount,
+                  })}
                   className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-warning ring-2 ring-surface-container-low"
                 />
               )}
             </span>
-            <span>Lainnya</span>
+            <span>{messages.shell.moreTab}</span>
           </button>
         </div>
       </nav>
@@ -202,10 +210,10 @@ export function MobileBottomNav({
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-outline-variant/80" />
           <SheetHeader className="p-0 pb-2 text-left">
             <SheetTitle className="font-display text-base font-semibold text-foreground">
-              Menu Lainnya
+              {messages.shell.moreSheetTitle}
             </SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Kelola dompet, jadwal rutin, kategori, dan pengaturan akun.
+              {messages.shell.moreSheetDescription}
             </SheetDescription>
           </SheetHeader>
 
@@ -216,6 +224,7 @@ export function MobileBottomNav({
               const active = isNavItemActive(pathname, item.href);
               const showDueBadge =
                 item.href === "/recurring" && dueRecurringCount > 0;
+              const navCopy = messages.nav[item.key];
 
               return (
                 <Link
@@ -239,9 +248,9 @@ export function MobileBottomNav({
                     aria-hidden="true"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="truncate">{item.label}</p>
+                    <p className="truncate">{navCopy.label}</p>
                     <p className="text-[11px] font-normal text-muted-foreground truncate">
-                      {item.description}
+                      {navCopy.description}
                     </p>
                   </div>
                   {showDueBadge && (
@@ -299,7 +308,11 @@ export function MobileBottomNav({
                   ) : (
                     <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   )}
-                  <span>{isResetting ? "Mereset..." : "Reset Demo"}</span>
+                  <span>
+                    {isResetting
+                      ? messages.shell.resetting
+                      : messages.shell.resetDemoShort}
+                  </span>
                 </button>
               )}
 
@@ -312,7 +325,11 @@ export function MobileBottomNav({
                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low hover:bg-surface-container-high px-3.5 py-2.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>{mode === "demo" ? "Keluar Demo" : "Keluar"}</span>
+                <span>
+                  {mode === "demo"
+                    ? messages.shell.exitDemo
+                    : messages.shell.signOut}
+                </span>
               </button>
             </div>
           </div>

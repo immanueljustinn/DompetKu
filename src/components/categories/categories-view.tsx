@@ -24,10 +24,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CategoryFormDialog } from "@/components/categories/category-form-dialog";
 import { FinanceIcon } from "@/components/categories/category-icon";
 import { useFinance } from "@/components/providers/finance-provider";
+import { useLanguage } from "@/components/providers/language-provider";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
 import { useCurrentMonthKey } from "@/components/shared/use-current-month";
 import { formatMonthLabel } from "@/lib/format";
+import { interpolate } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Category, CategoryType } from "@/types/finance";
 
@@ -39,8 +41,13 @@ interface CategoryStats {
 }
 
 function CategoriesSkeleton() {
+  const { messages } = useLanguage();
   return (
-    <div className="flex flex-col gap-5" aria-busy="true" aria-label="Memuat daftar kategori">
+    <div
+      className="flex flex-col gap-5"
+      aria-busy="true"
+      aria-label={messages.categories.loadingAria}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Skeleton className="h-10 w-64 rounded-full" />
         <Skeleton className="h-5 w-48 rounded-full" />
@@ -69,14 +76,19 @@ function CategoryItem({
   onRemove: (category: Category) => void;
   variant: "row" | "card";
 }) {
+  const { messages } = useLanguage();
+  const c = messages.categories;
   const willArchive = stats.isReferenced;
 
   const caption =
     stats.monthlyCount > 0
-      ? `${stats.monthlyCount} transaksi • ${formatAmount(stats.monthlyTotal)}`
+      ? interpolate(c.captionMonthly, {
+          count: stats.monthlyCount,
+          total: formatAmount(stats.monthlyTotal),
+        })
       : stats.totalTxCount > 0
-        ? `Belum ada bulan ini • ${stats.totalTxCount} riwayat`
-        : "Belum dipakai";
+        ? interpolate(c.captionHistory, { count: stats.totalTxCount })
+        : c.captionUnused;
 
   const content = (
     <>
@@ -102,7 +114,7 @@ function CategoryItem({
                 variant="secondary"
                 className="shrink-0 rounded-full px-2 py-0 text-[10px] font-medium"
               >
-                Bawaan
+                {c.defaultBadge}
               </Badge>
             )}
           </div>
@@ -116,8 +128,8 @@ function CategoryItem({
         <button
           type="button"
           onClick={() => onEdit(category)}
-          aria-label={`Edit kategori ${category.name}`}
-          title={`Edit ${category.name}`}
+          aria-label={interpolate(c.editAria, { name: category.name })}
+          title={interpolate(c.editTitle, { name: category.name })}
           className="inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 text-muted-foreground hover:bg-surface-container-high hover:text-foreground transition-colors cursor-pointer"
         >
           <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -126,14 +138,12 @@ function CategoryItem({
         <button
           type="button"
           onClick={() => onRemove(category)}
-          aria-label={
-            willArchive
-              ? `Arsipkan kategori ${category.name}`
-              : `Hapus kategori ${category.name}`
-          }
-          title={
-            willArchive ? `Arsipkan ${category.name}` : `Hapus ${category.name}`
-          }
+          aria-label={interpolate(willArchive ? c.archiveAria : c.deleteAria, {
+            name: category.name,
+          })}
+          title={interpolate(willArchive ? c.archiveTitle : c.deleteTitle, {
+            name: category.name,
+          })}
           className={cn(
             "inline-flex size-10 sm:size-9 items-center justify-center rounded-full border border-outline-variant/70 transition-colors cursor-pointer",
             willArchive
@@ -189,11 +199,16 @@ export function CategoriesView() {
   const [restoringId, setRestoringId] = React.useState<string | null>(null);
   const [showArchived, setShowArchived] = React.useState(false);
 
+  const { locale, messages } = useLanguage();
+  const c = messages.categories;
   const currentMonthKey = useCurrentMonthKey();
   const { formatAmount: formatRupiah } = useFormatRupiah();
   const currentMonthLabel = React.useMemo(
-    () => (currentMonthKey ? formatMonthLabel(currentMonthKey) : "bulan ini"),
-    [currentMonthKey]
+    () =>
+      currentMonthKey
+        ? formatMonthLabel(currentMonthKey, locale)
+        : c.thisMonthFallback,
+    [currentMonthKey, locale, c.thisMonthFallback]
   );
 
   const statsMap = React.useMemo(() => {
@@ -275,18 +290,18 @@ export function CategoriesView() {
     try {
       const result = await deleteCategory(confirmCategory.id);
       if (result.action === "archived") {
-        toast.success(`Kategori "${confirmCategory.name}" telah diarsipkan.`, {
-          description:
-            "Riwayat transaksi & anggaran terkait tetap aman dan bisa dipulihkan.",
-        });
+        toast.success(
+          interpolate(c.toastArchived, { name: confirmCategory.name }),
+          { description: c.toastArchivedDesc }
+        );
       } else {
-        toast.success(`Kategori "${confirmCategory.name}" berhasil dihapus.`);
+        toast.success(
+          interpolate(c.toastDeleted, { name: confirmCategory.name })
+        );
       }
       setConfirmCategory(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal memproses kategori."
-      );
+      toast.error(err instanceof Error ? err.message : c.toastProcessError);
     } finally {
       setIsProcessing(false);
     }
@@ -296,11 +311,9 @@ export function CategoriesView() {
     setRestoringId(category.id);
     try {
       await updateCategory(category.id, { is_archived: false });
-      toast.success(`Kategori "${category.name}" berhasil dipulihkan.`);
+      toast.success(interpolate(c.toastRestored, { name: category.name }));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal memulihkan kategori."
-      );
+      toast.error(err instanceof Error ? err.message : c.toastRestoreError);
     } finally {
       setRestoringId(null);
     }
@@ -344,8 +357,10 @@ export function CategoriesView() {
               />
             )}
             <span className="truncate">
-              {isIncome ? "Total Pemasukan" : "Total Pengeluaran"}{" "}
-              {currentMonthLabel}
+              {interpolate(
+                isIncome ? c.totalIncomeMonth : c.totalExpenseMonth,
+                { month: currentMonthLabel }
+              )}
             </span>
           </div>
           <span
@@ -372,12 +387,9 @@ export function CategoriesView() {
             </span>
             <div className="flex flex-col gap-1 max-w-md">
               <h2 className="font-display text-lg font-semibold text-foreground">
-                Belum ada kategori {isIncome ? "pemasukan" : "pengeluaran"}
+                {isIncome ? c.emptyIncomeTitle : c.emptyExpenseTitle}
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Buat kategori pertamamu agar pencatatan transaksi dan analisis
-                bulanan lebih rapi.
-              </p>
+              <p className="text-sm text-muted-foreground">{c.emptyDesc}</p>
             </div>
             <Button
               type="button"
@@ -385,7 +397,7 @@ export function CategoriesView() {
               className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 mt-1"
             >
               <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
-              Tambah Kategori
+              {c.addFull}
             </Button>
           </div>
         ) : (
@@ -439,7 +451,7 @@ export function CategoriesView() {
         {/* Bagian Kategori Diarsipkan (per tab aktif, collapsible) */}
         {archivedByTab.length > 0 && (
           <section
-            aria-label={`Kategori ${isIncome ? "pemasukan" : "pengeluaran"} diarsipkan`}
+            aria-label={isIncome ? c.archivedIncomeAria : c.archivedExpenseAria}
             className="rounded-2xl border border-outline-variant bg-surface-container-low dark:bg-surface-container-low overflow-hidden"
           >
             <button
@@ -454,10 +466,12 @@ export function CategoriesView() {
                 </span>
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-base font-semibold text-foreground">
-                    Kategori Diarsipkan ({archivedByTab.length})
+                    {interpolate(c.archivedHeading, {
+                      count: archivedByTab.length,
+                    })}
                   </h2>
                   <p className="text-xs text-muted-foreground truncate">
-                    Riwayat transaksi &amp; anggaran kategori ini tetap tersimpan.
+                    {c.archivedSubtitle}
                   </p>
                 </div>
               </div>
@@ -498,7 +512,9 @@ export function CategoriesView() {
                           {category.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {category.is_default ? "Kategori bawaan" : "Kategori custom"}
+                          {category.is_default
+                            ? c.defaultCategoryLabel
+                            : c.customCategoryLabel}
                         </p>
                       </div>
                     </div>
@@ -513,9 +529,7 @@ export function CategoriesView() {
                     >
                       <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
                       <span>
-                        {restoringId === category.id
-                          ? "Memulihkan..."
-                          : "Pulihkan"}
+                        {restoringId === category.id ? c.restoring : c.restore}
                       </span>
                     </Button>
                   </div>
@@ -536,10 +550,10 @@ export function CategoriesView() {
       <header className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground truncate">
-            Kategori
+            {c.title}
           </h1>
           <p className="hidden sm:block text-sm text-muted-foreground">
-            Atur kategori pengeluaran dan pemasukan beserta ikon serta warnanya.
+            {c.subtitle}
           </p>
         </div>
 
@@ -549,8 +563,8 @@ export function CategoriesView() {
           className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 sm:px-5 shrink-0 cursor-pointer"
         >
           <Plus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-          <span className="sm:hidden">Tambah</span>
-          <span className="hidden sm:inline">Tambah Kategori</span>
+          <span className="sm:hidden">{c.addShort}</span>
+          <span className="hidden sm:inline">{c.addFull}</span>
         </Button>
       </header>
 
@@ -580,7 +594,7 @@ export function CategoriesView() {
               className="h-auto rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
             >
               <ArrowUpRight className="size-4 text-danger" strokeWidth={1.75} aria-hidden="true" />
-              <span>Pengeluaran</span>
+              <span>{messages.enums.categoryType.expense}</span>
               <span className="ml-0.5 rounded-full bg-surface-container-high dark:bg-surface-container-low px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground leading-none">
                 {activeExpense.length}
               </span>
@@ -590,7 +604,7 @@ export function CategoriesView() {
               className="h-auto rounded-full px-4 py-2 text-xs sm:text-sm font-semibold data-active:bg-card dark:data-active:bg-surface-container-highest data-active:text-foreground data-active:border-outline-variant/60 cursor-pointer"
             >
               <ArrowDownLeft className="size-4 text-income" strokeWidth={1.75} aria-hidden="true" />
-              <span>Pemasukan</span>
+              <span>{messages.enums.categoryType.income}</span>
               <span className="ml-0.5 rounded-full bg-surface-container-high dark:bg-surface-container-low px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground leading-none">
                 {activeIncome.length}
               </span>
@@ -620,17 +634,16 @@ export function CategoriesView() {
         onOpenChange={(open) => {
           if (!open) setConfirmCategory(null);
         }}
-        title={
-          confirmWillArchive
-            ? `Arsipkan kategori "${confirmCategory?.name ?? ""}"?`
-            : `Hapus kategori "${confirmCategory?.name ?? ""}"?`
-        }
+        title={interpolate(
+          confirmWillArchive ? c.confirmArchiveTitle : c.confirmDeleteTitle,
+          { name: confirmCategory?.name ?? "" }
+        )}
         description={
-          confirmWillArchive
-            ? "Kategori ini sudah digunakan pada transaksi, anggaran, atau jadwal rutin. Mengarsipkan akan menyembunyikannya dari pilihan baru, namun seluruh riwayat dan laporan tetap utuh."
-            : "Kategori ini belum pernah digunakan sehingga akan dihapus secara permanen."
+          confirmWillArchive ? c.confirmArchiveDesc : c.confirmDeleteDesc
         }
-        confirmLabel={confirmWillArchive ? "Arsipkan Kategori" : "Hapus Kategori"}
+        confirmLabel={
+          confirmWillArchive ? c.confirmArchiveBtn : c.confirmDeleteBtn
+        }
         variant={confirmWillArchive ? "warning" : "destructive"}
         isLoading={isProcessing}
         onConfirm={handleConfirmDeleteOrArchive}
