@@ -217,6 +217,7 @@ export function TransactionDetailDialog({
             type="button"
             aria-pressed={isPeeking}
             aria-label={t.peekAria}
+            title={t.peekAria}
             onPointerDown={() => setPeekTxId(transaction.id)}
             onPointerUp={() => setPeekTxId(null)}
             onPointerLeave={() => setPeekTxId(null)}
@@ -234,38 +235,35 @@ export function TransactionDetailDialog({
               }
             }}
             onContextMenu={(e) => e.preventDefault()}
-            className="w-full text-left select-none touch-none rounded-xl border border-outline-variant/80 bg-surface-container-low dark:bg-surface-container px-4 py-3.5 flex flex-col gap-0.5 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+            className="w-full text-left select-none touch-none rounded-xl border border-outline-variant/80 bg-surface-container-low dark:bg-surface-container px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex flex-col gap-0.5">
               <span className="text-xs font-medium text-muted-foreground">
                 {t.amountLabel}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-container-high/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {isPeeking ? (
-                  <>
-                    <EyeOff className="size-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{t.releaseToHide}</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="size-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{t.holdToPeek}</span>
-                  </>
+              <p
+                className={cn(
+                  "font-mono text-2xl sm:text-3xl font-semibold tabular-nums tracking-tight",
+                  isTransfer
+                    ? "text-tertiary"
+                    : isIncome
+                      ? "text-income"
+                      : "text-danger"
                 )}
-              </span>
+              >
+                {formattedAmount}
+              </p>
             </div>
-            <p
-              className={cn(
-                "font-mono text-2xl sm:text-3xl font-semibold tabular-nums tracking-tight",
-                isTransfer
-                  ? "text-tertiary"
-                  : isIncome
-                    ? "text-income"
-                    : "text-danger"
-              )}
+            <span
+              aria-hidden="true"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-container-high/80 text-muted-foreground"
             >
-              {formattedAmount}
-            </p>
+              {isPeeking ? (
+                <EyeOff className="size-5" strokeWidth={1.75} />
+              ) : (
+                <Eye className="size-5" strokeWidth={1.75} />
+              )}
+            </span>
           </button>
         ) : (
           <div className="rounded-xl border border-outline-variant/80 bg-surface-container-low dark:bg-surface-container px-4 py-3.5 flex flex-col gap-0.5">
