@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/providers/language-provider";
 import { FinanceDataProvider } from "@/components/providers/finance-provider";
 import { MotionProvider } from "@/components/providers/motion-provider";
 import { PwaProvider } from "@/components/providers/pwa-provider";
+import { COLOR_THEME_INIT_SCRIPT } from "@/lib/color-themes";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -72,6 +73,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${outfit.variable} ${hankenGrotesk.variable} ${sourceCodePro.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: COLOR_THEME_INIT_SCRIPT }}
+        />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <ThemeProvider
           attribute="class"

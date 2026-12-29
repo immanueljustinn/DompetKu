@@ -38,6 +38,17 @@ export const enSettings: DeepString<typeof idSettings> = {
   themeToastLight: "Light theme enabled",
   themeToastDark: "Dark theme enabled",
   themeToastSystem: "Theme set to follow system",
+  colorThemeHeading: "Theme Color",
+  colorThemeSubtitle:
+    "Choose a primary color palette crafted for both Light and Dark modes.",
+  colorThemeActiveLabel: "Active: {color}",
+  colorThemeRadiogroupAria: "App color theme options",
+  colorThemeTerracotta: "Terracotta",
+  colorThemeSage: "Sage",
+  colorThemeOcean: "Ocean",
+  colorThemeIndigo: "Indigo",
+  colorThemePlum: "Plum",
+  colorThemeAmber: "Amber",
   appInstallHeading: "Device App (PWA)",
   appInstallSubtitle:
     "Install DompetKu on your Android or device home screen to launch it full-screen like a native app.",

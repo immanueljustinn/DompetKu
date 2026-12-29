@@ -35,6 +35,17 @@ export const idSettings = {
   themeToastLight: "Tema Terang diaktifkan",
   themeToastDark: "Tema Gelap diaktifkan",
   themeToastSystem: "Tema mengikuti pengaturan sistem",
+  colorThemeHeading: "Warna Tema",
+  colorThemeSubtitle:
+    "Pilih palet warna utama yang selaras di mode Terang maupun Gelap.",
+  colorThemeActiveLabel: "Aktif: {color}",
+  colorThemeRadiogroupAria: "Pilihan warna tema aplikasi",
+  colorThemeTerracotta: "Terracotta",
+  colorThemeSage: "Sage",
+  colorThemeOcean: "Ocean",
+  colorThemeIndigo: "Indigo",
+  colorThemePlum: "Plum",
+  colorThemeAmber: "Amber",
   appInstallHeading: "Aplikasi Perangkat (PWA)",
   appInstallSubtitle:
     "Pasang DompetKu di layar utama Android atau perangkat Anda agar dapat dibuka layar penuh layaknya aplikasi native.",

@@ -228,6 +228,433 @@
   --sidebar-ring: #FFB4A4;
 }
 
+/* ==================== Color Theme Presets ==================== */
+
+/* Sage — Hijau Tenang */
+:root[data-color-theme="sage"] {
+  --background: #F5FAF6;
+  --foreground: #161D18;
+  --card: #FFFFFF;
+  --card-foreground: #161D18;
+  --popover: #FFFFFF;
+  --popover-foreground: #161D18;
+
+  --primary: #2B6244;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #3B7A57;
+  --on-primary-container: #E2F7EA;
+
+  --muted: #EBF2EC;
+  --muted-foreground: #405246;
+  --accent: #E2ECE4;
+  --accent-foreground: #161D18;
+
+  --border: #C2D6C7;
+  --input: #C2D6C7;
+  --ring: #2B6244;
+
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F0F6F1;
+  --surface-container: #EBF2EC;
+  --surface-container-high: #E2ECE4;
+  --surface-container-highest: #DAE6DC;
+  --outline: #6E8374;
+  --outline-variant: #C2D6C7;
+
+  --chart-2: #3B7A57;
+
+  --sidebar: #F0F6F1;
+  --sidebar-foreground: #161D18;
+  --sidebar-primary: #2B6244;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #3B7A57;
+  --sidebar-accent-foreground: #E2F7EA;
+  --sidebar-border: #C2D6C7;
+  --sidebar-ring: #2B6244;
+}
+
+.dark[data-color-theme="sage"] {
+  --background: #101512;
+  --foreground: #E0E8E2;
+  --card: #171E19;
+  --card-foreground: #E0E8E2;
+  --popover: #1B231D;
+  --popover-foreground: #E0E8E2;
+
+  --primary: #96D9B0;
+  --primary-foreground: #05381F;
+  --primary-container: #265C3F;
+  --on-primary-container: #D8F7E3;
+
+  --muted: #1B231D;
+  --muted-foreground: #B6C9BC;
+  --accent: #232D26;
+  --accent-foreground: #E0E8E2;
+
+  --border: #3B4D41;
+  --input: #3B4D41;
+  --ring: #96D9B0;
+
+  --surface-container-lowest: #0B0F0C;
+  --surface-container-low: #171E19;
+  --surface-container: #1B231D;
+  --surface-container-high: #232D26;
+  --surface-container-highest: #2D3830;
+  --outline: #849B8B;
+  --outline-variant: #3B4D41;
+
+  --chart-2: #96D9B0;
+
+  --sidebar: #171E19;
+  --sidebar-foreground: #E0E8E2;
+  --sidebar-primary: #96D9B0;
+  --sidebar-primary-foreground: #05381F;
+  --sidebar-accent: #265C3F;
+  --sidebar-accent-foreground: #D8F7E3;
+  --sidebar-border: #3B4D41;
+  --sidebar-ring: #96D9B0;
+}
+
+/* Ocean — Biru Laut Segar */
+:root[data-color-theme="ocean"] {
+  --background: #F4F9FC;
+  --foreground: #141C21;
+  --card: #FFFFFF;
+  --card-foreground: #141C21;
+  --popover: #FFFFFF;
+  --popover-foreground: #141C21;
+
+  --primary: #0E5B78;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #167496;
+  --on-primary-container: #E0F4FC;
+
+  --muted: #E8F1F6;
+  --muted-foreground: #3C505B;
+  --accent: #DFECF3;
+  --accent-foreground: #141C21;
+
+  --border: #BED4E0;
+  --input: #BED4E0;
+  --ring: #0E5B78;
+
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #EEF5F9;
+  --surface-container: #E8F1F6;
+  --surface-container-high: #DFECF3;
+  --surface-container-highest: #D6E5EE;
+  --outline: #69808E;
+  --outline-variant: #BED4E0;
+
+  --chart-2: #167496;
+
+  --sidebar: #EEF5F9;
+  --sidebar-foreground: #141C21;
+  --sidebar-primary: #0E5B78;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #167496;
+  --sidebar-accent-foreground: #E0F4FC;
+  --sidebar-border: #BED4E0;
+  --sidebar-ring: #0E5B78;
+}
+
+.dark[data-color-theme="ocean"] {
+  --background: #0F1418;
+  --foreground: #DDE7EE;
+  --card: #161D22;
+  --card-foreground: #DDE7EE;
+  --popover: #1A2228;
+  --popover-foreground: #DDE7EE;
+
+  --primary: #8BD3F0;
+  --primary-foreground: #003447;
+  --primary-container: #105874;
+  --on-primary-container: #D8F2FD;
+
+  --muted: #1A2228;
+  --muted-foreground: #B3C7D3;
+  --accent: #222C33;
+  --accent-foreground: #DDE7EE;
+
+  --border: #374A56;
+  --input: #374A56;
+  --ring: #8BD3F0;
+
+  --surface-container-lowest: #0A0E11;
+  --surface-container-low: #161D22;
+  --surface-container: #1A2228;
+  --surface-container-high: #222C33;
+  --surface-container-highest: #2B3740;
+  --outline: #7F97A6;
+  --outline-variant: #374A56;
+
+  --chart-2: #8BD3F0;
+
+  --sidebar: #161D22;
+  --sidebar-foreground: #DDE7EE;
+  --sidebar-primary: #8BD3F0;
+  --sidebar-primary-foreground: #003447;
+  --sidebar-accent: #105874;
+  --sidebar-accent-foreground: #D8F2FD;
+  --sidebar-border: #374A56;
+  --sidebar-ring: #8BD3F0;
+}
+
+/* Indigo — Biru Profesional */
+:root[data-color-theme="indigo"] {
+  --background: #F6F7FC;
+  --foreground: #171923;
+  --card: #FFFFFF;
+  --card-foreground: #171923;
+  --popover: #FFFFFF;
+  --popover-foreground: #171923;
+
+  --primary: #3A499E;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #4D5DB8;
+  --on-primary-container: #E9ECFF;
+
+  --muted: #ECEEF7;
+  --muted-foreground: #454962;
+  --accent: #E3E6F4;
+  --accent-foreground: #171923;
+
+  --border: #C7CCE3;
+  --input: #C7CCE3;
+  --ring: #3A499E;
+
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F1F3FA;
+  --surface-container: #ECEEF7;
+  --surface-container-high: #E3E6F4;
+  --surface-container-highest: #DBDFF0;
+  --outline: #747996;
+  --outline-variant: #C7CCE3;
+
+  --chart-2: #4D5DB8;
+
+  --sidebar: #F1F3FA;
+  --sidebar-foreground: #171923;
+  --sidebar-primary: #3A499E;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #4D5DB8;
+  --sidebar-accent-foreground: #E9ECFF;
+  --sidebar-border: #C7CCE3;
+  --sidebar-ring: #3A499E;
+}
+
+.dark[data-color-theme="indigo"] {
+  --background: #11131A;
+  --foreground: #E2E4F0;
+  --card: #181B24;
+  --card-foreground: #E2E4F0;
+  --popover: #1D202B;
+  --popover-foreground: #E2E4F0;
+
+  --primary: #B8C3FF;
+  --primary-foreground: #121E63;
+  --primary-container: #364492;
+  --on-primary-container: #E5E9FF;
+
+  --muted: #1D202B;
+  --muted-foreground: #BCC0D8;
+  --accent: #252938;
+  --accent-foreground: #E2E4F0;
+
+  --border: #3F445E;
+  --input: #3F445E;
+  --ring: #B8C3FF;
+
+  --surface-container-lowest: #0B0D12;
+  --surface-container-low: #181B24;
+  --surface-container: #1D202B;
+  --surface-container-high: #252938;
+  --surface-container-highest: #2F3447;
+  --outline: #8A8FA9;
+  --outline-variant: #3F445E;
+
+  --chart-2: #B8C3FF;
+
+  --sidebar: #181B24;
+  --sidebar-foreground: #E2E4F0;
+  --sidebar-primary: #B8C3FF;
+  --sidebar-primary-foreground: #121E63;
+  --sidebar-accent: #364492;
+  --sidebar-accent-foreground: #E5E9FF;
+  --sidebar-border: #3F445E;
+  --sidebar-ring: #B8C3FF;
+}
+
+/* Plum — Ungu Editorial */
+:root[data-color-theme="plum"] {
+  --background: #FBF6FA;
+  --foreground: #20181E;
+  --card: #FFFFFF;
+  --card-foreground: #20181E;
+  --popover: #FFFFFF;
+  --popover-foreground: #20181E;
+
+  --primary: #7A3268;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #94447F;
+  --on-primary-container: #FCE8F6;
+
+  --muted: #F4ECF2;
+  --muted-foreground: #594353;
+  --accent: #EDE2EA;
+  --accent-foreground: #20181E;
+
+  --border: #DCC5D6;
+  --input: #DCC5D6;
+  --ring: #7A3268;
+
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F8F0F6;
+  --surface-container: #F4ECF2;
+  --surface-container-high: #EDE2EA;
+  --surface-container-highest: #E6D9E3;
+  --outline: #8B7184;
+  --outline-variant: #DCC5D6;
+
+  --chart-2: #94447F;
+
+  --sidebar: #F8F0F6;
+  --sidebar-foreground: #20181E;
+  --sidebar-primary: #7A3268;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #94447F;
+  --sidebar-accent-foreground: #FCE8F6;
+  --sidebar-border: #DCC5D6;
+  --sidebar-ring: #7A3268;
+}
+
+.dark[data-color-theme="plum"] {
+  --background: #161115;
+  --foreground: #EBE1E9;
+  --card: #1F181D;
+  --card-foreground: #EBE1E9;
+  --popover: #241C22;
+  --popover-foreground: #EBE1E9;
+
+  --primary: #F0B0DF;
+  --primary-foreground: #480E3B;
+  --primary-container: #6F2C5F;
+  --on-primary-container: #FCE6F5;
+
+  --muted: #241C22;
+  --muted-foreground: #D4BDD0;
+  --accent: #2F252C;
+  --accent-foreground: #EBE1E9;
+
+  --border: #543E4F;
+  --input: #543E4F;
+  --ring: #F0B0DF;
+
+  --surface-container-lowest: #100C0F;
+  --surface-container-low: #1F181D;
+  --surface-container: #241C22;
+  --surface-container-high: #2F252C;
+  --surface-container-highest: #3A2E37;
+  --outline: #A08599;
+  --outline-variant: #543E4F;
+
+  --chart-2: #F0B0DF;
+
+  --sidebar: #1F181D;
+  --sidebar-foreground: #EBE1E9;
+  --sidebar-primary: #F0B0DF;
+  --sidebar-primary-foreground: #480E3B;
+  --sidebar-accent: #6F2C5F;
+  --sidebar-accent-foreground: #FCE6F5;
+  --sidebar-border: #543E4F;
+  --sidebar-ring: #F0B0DF;
+}
+
+/* Amber — Emas Hangat */
+:root[data-color-theme="amber"] {
+  --background: #FCF9F2;
+  --foreground: #1E1B14;
+  --card: #FFFFFF;
+  --card-foreground: #1E1B14;
+  --popover: #FFFFFF;
+  --popover-foreground: #1E1B14;
+
+  --primary: #855300;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #A16600;
+  --on-primary-container: #FFF3DB;
+
+  --muted: #F4EFE3;
+  --muted-foreground: #574C38;
+  --accent: #ECE5D6;
+  --accent-foreground: #1E1B14;
+
+  --border: #DFD2B8;
+  --input: #DFD2B8;
+  --ring: #855300;
+
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F8F3E8;
+  --surface-container: #F4EFE3;
+  --surface-container-high: #ECE5D6;
+  --surface-container-highest: #E5DEC9;
+  --outline: #8A7B5F;
+  --outline-variant: #DFD2B8;
+
+  --chart-2: #A16600;
+
+  --sidebar: #F8F3E8;
+  --sidebar-foreground: #1E1B14;
+  --sidebar-primary: #855300;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #A16600;
+  --sidebar-accent-foreground: #FFF3DB;
+  --sidebar-border: #DFD2B8;
+  --sidebar-ring: #855300;
+}
+
+.dark[data-color-theme="amber"] {
+  --background: #15130E;
+  --foreground: #EBE5D8;
+  --card: #1E1B15;
+  --card-foreground: #EBE5D8;
+  --popover: #242019;
+  --popover-foreground: #EBE5D8;
+
+  --primary: #F5C16C;
+  --primary-foreground: #422600;
+  --primary-container: #7A4C00;
+  --on-primary-container: #FFEFD1;
+
+  --muted: #242019;
+  --muted-foreground: #D4C6AA;
+  --accent: #2E2920;
+  --accent-foreground: #EBE5D8;
+
+  --border: #544935;
+  --input: #544935;
+  --ring: #F5C16C;
+
+  --surface-container-lowest: #100E0A;
+  --surface-container-low: #1E1B15;
+  --surface-container: #242019;
+  --surface-container-high: #2E2920;
+  --surface-container-highest: #393327;
+  --outline: #9E8F72;
+  --outline-variant: #544935;
+
+  --chart-2: #F5C16C;
+
+  --sidebar: #1E1B15;
+  --sidebar-foreground: #EBE5D8;
+  --sidebar-primary: #F5C16C;
+  --sidebar-primary-foreground: #422600;
+  --sidebar-accent: #7A4C00;
+  --sidebar-accent-foreground: #FFEFD1;
+  --sidebar-border: #544935;
+  --sidebar-ring: #F5C16C;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -366,6 +793,20 @@ html.theme-fade-active *::after {
     box-shadow 340ms var(--ease-warm-out) !important;
 }
 
+/* Transisi crossfade halus saat mengganti Warna Tema */
+html.color-theme-fade-active,
+html.color-theme-fade-active *,
+html.color-theme-fade-active *::before,
+html.color-theme-fade-active *::after {
+  transition:
+    background-color 240ms var(--ease-warm-out),
+    color 240ms var(--ease-warm-out),
+    border-color 240ms var(--ease-warm-out),
+    fill 240ms var(--ease-warm-out),
+    stroke 240ms var(--ease-warm-out),
+    box-shadow 240ms var(--ease-warm-out) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card-lift,
   .card-lift:hover {
@@ -375,5 +816,12 @@ html.theme-fade-active *::after {
 
   .motion-stagger > * {
     animation: none;
+  }
+
+  html.color-theme-fade-active,
+  html.color-theme-fade-active *,
+  html.color-theme-fade-active *::before,
+  html.color-theme-fade-active *::after {
+    transition: none !important;
   }
 }

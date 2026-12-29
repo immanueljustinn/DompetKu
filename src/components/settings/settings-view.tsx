@@ -29,9 +29,14 @@ import { motion } from "motion/react";
 
 import { SNAPPY_SPRING } from "@/components/motion/motion-primitives";
 import { GoogleSignInButton } from "@/components/auth/auth-buttons";
+import { useColorTheme } from "@/components/providers/color-theme-provider";
 import { useFinance } from "@/components/providers/finance-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { usePwaInstall } from "@/components/providers/pwa-provider";
+import {
+  COLOR_THEME_PRESETS,
+  type ColorThemeId,
+} from "@/lib/color-themes";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -86,6 +91,7 @@ export function SettingsView() {
   const { locale, setLocale, messages } = useLanguage();
   const s = messages.settings;
   const { theme, resolvedTheme, setThemeWithTransition } = useThemeTransition();
+  const { colorTheme, setColorTheme } = useColorTheme();
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -343,6 +349,19 @@ export function SettingsView() {
   const activeLanguageLabel =
     locale === "en" ? s.languageEnLabel : s.languageIdLabel;
 
+  const isDarkMode = mounted && resolvedTheme === "dark";
+
+  const colorThemeLabels: Record<ColorThemeId, string> = {
+    terracotta: s.colorThemeTerracotta,
+    sage: s.colorThemeSage,
+    ocean: s.colorThemeOcean,
+    indigo: s.colorThemeIndigo,
+    plum: s.colorThemePlum,
+    amber: s.colorThemeAmber,
+  };
+
+  const activeColorThemeLabel = colorThemeLabels[colorTheme];
+
   return (
     <div className="motion-stagger max-w-3xl flex flex-col gap-6">
       {/* Page Header */}
@@ -523,6 +542,89 @@ export function SettingsView() {
             );
           })}
         </div>
+
+        {/* Sub-bagian Warna Tema */}
+        <div className="pt-4 border-t border-outline-variant/70 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-sans text-sm sm:text-base font-semibold text-foreground">
+                {s.colorThemeHeading}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {s.colorThemeSubtitle}
+              </p>
+            </div>
+            {mounted && (
+              <span className="text-xs font-medium text-muted-foreground">
+                {interpolate(s.colorThemeActiveLabel, {
+                  color: activeColorThemeLabel,
+                })}
+              </span>
+            )}
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={s.colorThemeRadiogroupAria}
+            className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5"
+          >
+            {COLOR_THEME_PRESETS.map((preset) => {
+              const isSelected = mounted
+                ? colorTheme === preset.id
+                : preset.id === "terracotta";
+              const label = colorThemeLabels[preset.id];
+              const swatchColor = isDarkMode
+                ? preset.swatchDark
+                : preset.swatchLight;
+              const checkColor = isDarkMode
+                ? preset.checkOnDark
+                : preset.checkOnLight;
+
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => setColorTheme(preset.id)}
+                  className={cn(
+                    "relative rounded-xl border px-2.5 py-3 text-center transition-colors duration-150 flex flex-col items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                    isSelected
+                      ? "border-transparent"
+                      : "border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-high/70"
+                  )}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="settings-color-theme-active-ring"
+                      aria-hidden="true"
+                      transition={SNAPPY_SPRING}
+                      className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary bg-primary-container/10 dark:bg-primary-container/25"
+                    />
+                  )}
+
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: swatchColor }}
+                    className="relative z-10 size-8 rounded-full inline-flex items-center justify-center ring-1 ring-black/10 dark:ring-white/15 shrink-0"
+                  >
+                    {isSelected && (
+                      <Check
+                        className="size-4"
+                        strokeWidth={2.5}
+                        style={{ color: checkColor }}
+                      />
+                    )}
+                  </span>
+
+                  <span className="relative z-10 text-xs font-medium text-foreground">
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* 3. Kartu Bahasa (ID & EN) */}
@@ -616,6 +718,89 @@ export function SettingsView() {
               </button>
             );
           })}
+        </div>
+
+        {/* Sub-bagian Warna Tema */}
+        <div className="pt-4 border-t border-outline-variant/70 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-sans text-sm sm:text-base font-semibold text-foreground">
+                {s.colorThemeHeading}
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {s.colorThemeSubtitle}
+              </p>
+            </div>
+            {mounted && (
+              <span className="text-xs font-medium text-muted-foreground">
+                {interpolate(s.colorThemeActiveLabel, {
+                  color: activeColorThemeLabel,
+                })}
+              </span>
+            )}
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={s.colorThemeRadiogroupAria}
+            className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-2.5"
+          >
+            {COLOR_THEME_PRESETS.map((preset) => {
+              const isSelected = mounted
+                ? colorTheme === preset.id
+                : preset.id === "terracotta";
+              const label = colorThemeLabels[preset.id];
+              const swatchColor = isDarkMode
+                ? preset.swatchDark
+                : preset.swatchLight;
+              const checkColor = isDarkMode
+                ? preset.checkOnDark
+                : preset.checkOnLight;
+
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => setColorTheme(preset.id)}
+                  className={cn(
+                    "relative rounded-xl border px-2.5 py-3 text-center transition-colors duration-150 flex flex-col items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                    isSelected
+                      ? "border-transparent"
+                      : "border-outline-variant bg-surface-container-low/50 hover:bg-surface-container-high/70"
+                  )}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="settings-color-theme-active-ring"
+                      aria-hidden="true"
+                      transition={SNAPPY_SPRING}
+                      className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary bg-primary-container/10 dark:bg-primary-container/25"
+                    />
+                  )}
+
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: swatchColor }}
+                    className="relative z-10 size-8 rounded-full inline-flex items-center justify-center ring-1 ring-black/10 dark:ring-white/15 shrink-0"
+                  >
+                    {isSelected && (
+                      <Check
+                        className="size-4"
+                        strokeWidth={2.5}
+                        style={{ color: checkColor }}
+                      />
+                    )}
+                  </span>
+
+                  <span className="relative z-10 text-xs font-medium text-foreground">
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 

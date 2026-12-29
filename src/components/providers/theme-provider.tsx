@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { Toaster, type ToasterProps } from "sonner";
+import { ColorThemeProvider } from "@/components/providers/color-theme-provider";
 
 function AppToaster() {
   const { resolvedTheme } = useTheme();
@@ -32,8 +33,10 @@ export function ThemeProvider({
 }: React.ComponentProps<typeof NextThemesProvider>) {
   return (
     <NextThemesProvider {...props}>
-      {children}
-      <AppToaster />
+      <ColorThemeProvider>
+        {children}
+        <AppToaster />
+      </ColorThemeProvider>
     </NextThemesProvider>
   );
 }
