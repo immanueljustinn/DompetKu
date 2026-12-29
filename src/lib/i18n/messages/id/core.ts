@@ -129,9 +129,10 @@ export const idCore = {
     googleAccount: "Akun Google",
     exitDemo: "Keluar Demo",
     signOut: "Keluar",
-    resizeSidebarAria: "Ubah lebar sidebar",
-    resizeSidebarTitle:
-      "Seret untuk mengubah lebar sidebar (klik ganda untuk reset)",
+    collapseSidebarAria: "Ciutkan sidebar",
+    expandSidebarAria: "Perluas sidebar",
+    collapseSidebarTitle: "Ciutkan sidebar (Ctrl+B)",
+    expandSidebarTitle: "Perluas sidebar (Ctrl+B)",
     moreTab: "Lainnya",
     moreSheetTitle: "Menu Lainnya",
     moreSheetDescription:

@@ -14,10 +14,9 @@ import { DesktopSidebar } from "@/components/layout/desktop-sidebar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { TransactionModalProvider } from "@/components/layout/transaction-modal-context";
-import { useSidebarWidth } from "@/components/layout/use-sidebar-width";
+import { useSidebarCollapsed } from "@/components/layout/use-sidebar-collapsed";
 import { useTodayISO } from "@/components/shared/use-current-month";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 function getUserInitials(
   fullName: string | null | undefined,
@@ -83,12 +82,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [mode, exitDemoMode, router]);
 
   const {
+    isCollapsed: isSidebarCollapsed,
     width: sidebarWidth,
-    isResizing: isSidebarResizing,
-    startResizing: startSidebarResize,
-    setWidth: setSidebarWidth,
-    resetWidth: resetSidebarWidth,
-  } = useSidebarWidth();
+    toggleCollapsed: toggleSidebarCollapsed,
+  } = useSidebarCollapsed();
 
   return (
     <TransactionModalProvider>
@@ -106,20 +103,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           dueRecurringCount={dueRecurringCount}
           userInitials={userInitials}
           onSignOut={handleSignOut}
-          width={sidebarWidth}
-          isResizing={isSidebarResizing}
-          onStartResize={startSidebarResize}
-          onSetWidth={setSidebarWidth}
-          onResetWidth={resetSidebarWidth}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapsed}
         />
 
         {/* Area Konten Utama */}
-        <div
-          className={cn(
-            "flex-1 flex flex-col min-w-0 lg:pl-(--sidebar-width)",
-            !isSidebarResizing && "transition-[padding-left] duration-150 ease-out"
-          )}
-        >
+        <div className="flex-1 flex flex-col min-w-0 lg:pl-(--sidebar-width) transition-[padding-left] duration-200 ease-(--ease-warm-out)">
           <MobileHeader userInitials={userInitials} />
           <DemoModeBanner />
 

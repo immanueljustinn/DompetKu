@@ -132,9 +132,10 @@ export const enCore: DeepString<typeof idCore> = {
     googleAccount: "Google Account",
     exitDemo: "Exit Demo",
     signOut: "Sign Out",
-    resizeSidebarAria: "Resize sidebar width",
-    resizeSidebarTitle:
-      "Drag to resize sidebar width (double-click to reset)",
+    collapseSidebarAria: "Collapse sidebar",
+    expandSidebarAria: "Expand sidebar",
+    collapseSidebarTitle: "Collapse sidebar (Ctrl+B)",
+    expandSidebarTitle: "Expand sidebar (Ctrl+B)",
     moreTab: "More",
     moreSheetTitle: "More Menu",
     moreSheetDescription:

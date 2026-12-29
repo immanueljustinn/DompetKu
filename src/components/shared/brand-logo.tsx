@@ -5,12 +5,14 @@ import { cn } from "@/lib/utils";
 interface BrandLogoProps {
   href?: string;
   size?: "sm" | "md";
+  collapsed?: boolean;
   className?: string;
 }
 
 export function BrandLogo({
   href = "/",
   size = "md",
+  collapsed = false,
   className,
 }: BrandLogoProps) {
   const content = (
@@ -27,14 +29,16 @@ export function BrandLogo({
           aria-hidden="true"
         />
       </span>
-      <span
-        className={cn(
-          "font-display font-semibold tracking-tight text-foreground",
-          size === "sm" ? "text-base" : "text-lg"
-        )}
-      >
-        DompetKu
-      </span>
+      {!collapsed && (
+        <span
+          className={cn(
+            "font-display font-semibold tracking-tight text-foreground",
+            size === "sm" ? "text-base" : "text-lg"
+          )}
+        >
+          DompetKu
+        </span>
+      )}
     </span>
   );
 
@@ -43,6 +47,7 @@ export function BrandLogo({
   return (
     <Link
       href={href}
+      aria-label={collapsed ? "DompetKu" : undefined}
       className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       {content}
