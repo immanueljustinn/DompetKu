@@ -360,7 +360,11 @@ export function DesktopSidebar({
           </div>
         ) : (
           <div className="p-3 border-t border-sidebar-border/80 flex flex-col gap-2.5">
-            <div className="flex items-center gap-2.5 rounded-xl bg-surface-container/80 dark:bg-surface-container-high/70 border border-outline-variant/70 p-2.5">
+            <Link
+              href="/settings"
+              aria-label={messages.shell.openSettingsAria}
+              className="flex items-center gap-2.5 rounded-xl bg-surface-container/80 dark:bg-surface-container-high/70 border border-outline-variant/70 hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-colors p-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Avatar size="default">
                 {mode === "supabase" && user?.avatarUrl ? (
                   <AvatarImage src={user.avatarUrl} alt={displayName} />
@@ -392,7 +396,7 @@ export function DesktopSidebar({
                   {displaySubtitle}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="flex items-center justify-between gap-2 px-0.5">
               <BalanceVisibilityToggle size="sm" className="shrink-0" />

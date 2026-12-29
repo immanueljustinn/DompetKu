@@ -202,6 +202,8 @@ export const enCore: DeepString<typeof idCore> = {
     recurringCategoryRequired: "Please select a category.",
     recurringFrequencyInvalid: "Please select a repeat frequency.",
     recurringDueDateFormat: "Due date format must be YYYY-MM-DD.",
+    profileNameMin: "Display name must be at least 2 characters.",
+    profileNameMax: "Display name must be at most 60 characters.",
   },
   export: {
     sheetSummary: "Summary",

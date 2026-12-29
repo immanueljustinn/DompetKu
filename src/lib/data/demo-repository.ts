@@ -11,9 +11,11 @@ import type {
   CreateWalletInput,
   DeleteResult,
   FinanceDataset,
+  Profile,
   RecurringSchedule,
   Transaction,
   UpdateCategoryInput,
+  UpdateProfileInput,
   UpdateRecurringInput,
   UpdateTransactionInput,
   UpdateWalletInput,
@@ -114,6 +116,11 @@ export class DemoRepository implements FinanceRepository {
     const fresh = generateDemoDataset(DEMO_USER_ID);
     this.writeStore(fresh);
     return fresh;
+  }
+
+  async updateProfile(_input: UpdateProfileInput): Promise<Profile> {
+    void _input;
+    throw new Error("Profil tidak dapat diubah pada Mode Demo.");
   }
 
   // --------------------------------------------------------------------------

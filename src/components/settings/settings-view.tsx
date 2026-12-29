@@ -17,6 +17,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  Pencil,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
@@ -38,6 +39,7 @@ import {
   type ColorThemeId,
 } from "@/lib/color-themes";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
+import { ProfileFormDialog } from "@/components/settings/profile-form-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -114,6 +116,8 @@ export function SettingsView() {
 
   const [resetDialogOpen, setResetDialogOpen] = React.useState(false);
   const [isResetting, setIsResetting] = React.useState(false);
+
+  const [profileDialogOpen, setProfileDialogOpen] = React.useState(false);
 
   const [signOutDialogOpen, setSignOutDialogOpen] = React.useState(false);
   const [isSigningOut, setIsSigningOut] = React.useState(false);
@@ -429,15 +433,44 @@ export function SettingsView() {
             </div>
           </div>
 
-          {mode === "demo" && (
-            <GoogleSignInButton
-              nextPath="/dashboard"
-              label={messages.shell.signInGoogle}
-              variant="primary"
-              className="shrink-0 text-xs sm:text-sm"
-            />
+          {mode === "demo" ? (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled
+                className="rounded-full gap-1.5 text-xs sm:text-sm"
+              >
+                <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{s.editProfileAction}</span>
+              </Button>
+              <GoogleSignInButton
+                nextPath="/dashboard"
+                label={messages.shell.signInGoogle}
+                variant="primary"
+                className="shrink-0 text-xs sm:text-sm"
+              />
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setProfileDialogOpen(true)}
+              className="rounded-full gap-1.5 shrink-0 text-xs sm:text-sm cursor-pointer"
+            >
+              <Pencil className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{s.editProfileAction}</span>
+            </Button>
           )}
         </div>
+
+        {mode === "demo" && (
+          <p className="text-xs text-muted-foreground -mt-2">
+            {s.editProfileDemoHint}
+          </p>
+        )}
 
         <div className="flex items-start gap-2.5 text-xs text-muted-foreground">
           <ShieldCheck
@@ -1073,6 +1106,12 @@ export function SettingsView() {
           </span>
         </Button>
       </section>
+
+      {/* Dialog Edit Profil (showCloseButton=true sesuai DESIGN.md) */}
+      <ProfileFormDialog
+        open={profileDialogOpen}
+        onOpenChange={setProfileDialogOpen}
+      />
 
       {/* Dialog Konfirmasi Reset Data Demo (showCloseButton=false sesuai DESIGN.md) */}
       <ConfirmActionDialog

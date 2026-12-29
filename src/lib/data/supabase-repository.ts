@@ -19,6 +19,7 @@ import type {
   RecurringSchedule,
   Transaction,
   UpdateCategoryInput,
+  UpdateProfileInput,
   UpdateRecurringInput,
   UpdateTransactionInput,
   UpdateWalletInput,
@@ -116,6 +117,76 @@ export class SupabaseRepository implements FinanceRepository {
         (recurringRes.data ?? []) as RecurringSchedule[]
       ).map(normalizeRecurring),
     };
+  }
+
+  // --------------------------------------------------------------------------
+  // Profile & Avatar (Supabase Storage bucket 'avatars')
+  // --------------------------------------------------------------------------
+
+  async uploadAvatar(blob: Blob, contentType: string): Promise<string> {
+    const supabase = this.client;
+    const isWebp = contentType === "image/webp";
+    const ext = isWebp ? "webp" : "jpg";
+    const altExt = isWebp ? "jpg" : "webp";
+    const filePath = `${this.userId}/avatar.${ext}`;
+    const stalePath = `${this.userId}/avatar.${altExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, blob, {
+        contentType,
+        upsert: true,
+        cacheControl: "3600",
+      });
+
+    if (uploadError) {
+      throw new Error(uploadError.message);
+    }
+
+    // Bersihkan ekstensi lama jika sebelumnya tersimpan dengan format berbeda
+    await supabase.storage.from("avatars").remove([stalePath]);
+
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("avatars").getPublicUrl(filePath);
+
+    return `${publicUrl}?v=${Date.now()}`;
+  }
+
+  async deleteAvatar(): Promise<void> {
+    const supabase = this.client;
+    const { error } = await supabase.storage
+      .from("avatars")
+      .remove([`${this.userId}/avatar.webp`, `${this.userId}/avatar.jpg`]);
+
+    // Abaikan error jika file memang tidak ada di Storage (mis. avatar sebelumnya dari Google OAuth)
+    if (error && !/not found/i.test(error.message)) {
+      throw new Error(error.message);
+    }
+  }
+
+  async updateProfile(input: UpdateProfileInput): Promise<Profile> {
+    const payload: {
+      id: string;
+      full_name: string;
+      avatar_url?: string | null;
+    } = {
+      id: this.userId,
+      full_name: input.full_name.trim(),
+    };
+
+    if (input.avatar_url !== undefined) {
+      payload.avatar_url = input.avatar_url;
+    }
+
+    const { data, error } = await this.client
+      .from("profiles")
+      .upsert(payload, { onConflict: "id" })
+      .select("*")
+      .single();
+
+    if (error) throw new Error(error.message);
+    return data as Profile;
   }
 
   // --------------------------------------------------------------------------

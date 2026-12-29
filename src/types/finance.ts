@@ -109,6 +109,11 @@ export interface UpdateWalletInput {
   is_archived?: boolean;
 }
 
+export interface UpdateProfileInput {
+  full_name: string;
+  avatar_url?: string | null;
+}
+
 export interface CreateCategoryInput {
   name: string;
   type: CategoryType;

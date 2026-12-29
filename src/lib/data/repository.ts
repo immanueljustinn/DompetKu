@@ -19,10 +19,12 @@ import type {
   FinanceDataset,
   MonthlyCashflowPoint,
   OnboardingSetupInput,
+  Profile,
   RecurringSchedule,
   Transaction,
   TransactionFilter,
   UpdateCategoryInput,
+  UpdateProfileInput,
   UpdateRecurringInput,
   UpdateTransactionInput,
   UpdateWalletInput,
@@ -32,6 +34,11 @@ import type {
 
 export interface FinanceRepository {
   loadAll(): Promise<FinanceDataset>;
+
+  // Profile & Avatar
+  updateProfile(input: UpdateProfileInput): Promise<Profile>;
+  uploadAvatar?(blob: Blob, contentType: string): Promise<string>;
+  deleteAvatar?(): Promise<void>;
 
   // Wallets
   createWallet(input: CreateWalletInput): Promise<Wallet>;

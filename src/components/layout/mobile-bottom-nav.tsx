@@ -265,7 +265,12 @@ export function MobileBottomNav({
 
           {/* Account Info & Quick Actions */}
           <div className="mt-2 pt-3 border-t border-outline-variant flex flex-col gap-2.5">
-            <div className="flex items-center gap-3 rounded-xl bg-surface-container-low border border-outline-variant/70 p-3">
+            <Link
+              href="/settings"
+              onClick={() => setMoreOpen(false)}
+              aria-label={messages.shell.openSettingsAria}
+              className="flex items-center gap-3 rounded-xl bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/70 transition-colors p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Avatar size="default">
                 {mode === "supabase" && user?.avatarUrl ? (
                   <AvatarImage src={user.avatarUrl} alt={displayName} />
@@ -293,7 +298,7 @@ export function MobileBottomNav({
                   {displaySubtitle}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="flex items-center gap-2">
               {mode === "demo" && (

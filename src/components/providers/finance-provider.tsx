@@ -17,6 +17,7 @@ import type {
   DeleteResult,
   FinanceDataset,
   OnboardingSetupInput,
+  Profile,
   RecurringSchedule,
   Transaction,
   UpdateCategoryInput,
@@ -34,6 +35,13 @@ export interface AuthUserInfo {
   avatarUrl: string | null;
 }
 
+export interface UpdateProfileActionInput {
+  full_name: string;
+  avatarAction?: "keep" | "replace" | "remove";
+  avatarBlob?: Blob | null;
+  avatarContentType?: string | null;
+}
+
 export interface FinanceContextValue extends FinanceDataset {
   mode: DataMode;
   user: AuthUserInfo | null;
@@ -48,6 +56,7 @@ export interface FinanceContextValue extends FinanceDataset {
   completeOnboardingWithDemoData: () => Promise<void>;
   completeOnboardingEmpty: () => Promise<void>;
   completeOnboardingWithSetup: (input: OnboardingSetupInput) => Promise<void>;
+  updateProfile: (input: UpdateProfileActionInput) => Promise<Profile>;
 
   createWallet: (input: CreateWalletInput) => Promise<Wallet>;
   updateWallet: (id: string, input: UpdateWalletInput) => Promise<Wallet>;
@@ -119,7 +128,7 @@ export function FinanceDataProvider({
   children: React.ReactNode;
 }) {
   const [mode, setMode] = React.useState<DataMode>("demo");
-  const [user, setUser] = React.useState<AuthUserInfo | null>(null);
+  const [authUser, setAuthUser] = React.useState<AuthUserInfo | null>(null);
   const [dataset, setDataset] = React.useState<FinanceDataset>(EMPTY_DATASET);
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -127,11 +136,25 @@ export function FinanceDataProvider({
   const demoRepo = React.useMemo(() => new DemoRepository(), []);
 
   const repository = React.useMemo<FinanceRepository>(() => {
-    if (mode === "supabase" && user) {
-      return new SupabaseRepository(user.id);
+    if (mode === "supabase" && authUser) {
+      return new SupabaseRepository(authUser.id);
     }
     return demoRepo;
-  }, [mode, user, demoRepo]);
+  }, [mode, authUser, demoRepo]);
+
+  // Prioritaskan data dari tabel `public.profiles` agar perubahan nama & penghapusan foto
+  // tidak tertimpa metadata Google OAuth saat sesi dimuat ulang.
+  const user = React.useMemo<AuthUserInfo | null>(() => {
+    if (!authUser) return null;
+    if (mode === "supabase" && dataset.profile) {
+      return {
+        ...authUser,
+        fullName: dataset.profile.full_name ?? authUser.fullName,
+        avatarUrl: dataset.profile.avatar_url,
+      };
+    }
+    return authUser;
+  }, [authUser, mode, dataset.profile]);
 
   const loadFromRepository = React.useCallback(
     async (repo: FinanceRepository) => {
@@ -161,37 +184,37 @@ export function FinanceDataProvider({
       if (!isSupabaseConfigured()) {
         if (!isMounted) return;
         setMode("demo");
-        setUser(null);
+        setAuthUser(null);
         await loadFromRepository(demoRepo);
         return;
       }
 
       const supabase = createClient();
       const {
-        data: { user: authUser },
+        data: { user: supabaseUser },
       } = await supabase.auth.getUser();
 
       if (!isMounted) return;
 
-      if (authUser) {
+      if (supabaseUser) {
         setDemoModeCookie(false);
         const info: AuthUserInfo = {
-          id: authUser.id,
-          email: authUser.email ?? null,
+          id: supabaseUser.id,
+          email: supabaseUser.email ?? null,
           fullName:
-            (authUser.user_metadata?.full_name as string | undefined) ??
-            (authUser.user_metadata?.name as string | undefined) ??
+            (supabaseUser.user_metadata?.full_name as string | undefined) ??
+            (supabaseUser.user_metadata?.name as string | undefined) ??
             null,
           avatarUrl:
-            (authUser.user_metadata?.avatar_url as string | undefined) ??
-            (authUser.user_metadata?.picture as string | undefined) ??
+            (supabaseUser.user_metadata?.avatar_url as string | undefined) ??
+            (supabaseUser.user_metadata?.picture as string | undefined) ??
             null,
         };
-        setUser(info);
+        setAuthUser(info);
         setMode("supabase");
-        await loadFromRepository(new SupabaseRepository(authUser.id));
+        await loadFromRepository(new SupabaseRepository(supabaseUser.id));
       } else {
-        setUser(null);
+        setAuthUser(null);
         setMode("demo");
         await loadFromRepository(demoRepo);
       }
@@ -213,24 +236,24 @@ export function FinanceDataProvider({
 
       if (session?.user) {
         setDemoModeCookie(false);
-        const authUser = session.user;
+        const supabaseUser = session.user;
         const info: AuthUserInfo = {
-          id: authUser.id,
-          email: authUser.email ?? null,
+          id: supabaseUser.id,
+          email: supabaseUser.email ?? null,
           fullName:
-            (authUser.user_metadata?.full_name as string | undefined) ??
-            (authUser.user_metadata?.name as string | undefined) ??
+            (supabaseUser.user_metadata?.full_name as string | undefined) ??
+            (supabaseUser.user_metadata?.name as string | undefined) ??
             null,
           avatarUrl:
-            (authUser.user_metadata?.avatar_url as string | undefined) ??
-            (authUser.user_metadata?.picture as string | undefined) ??
+            (supabaseUser.user_metadata?.avatar_url as string | undefined) ??
+            (supabaseUser.user_metadata?.picture as string | undefined) ??
             null,
         };
-        setUser(info);
+        setAuthUser(info);
         setMode("supabase");
-        void loadFromRepository(new SupabaseRepository(authUser.id));
+        void loadFromRepository(new SupabaseRepository(supabaseUser.id));
       } else {
-        setUser(null);
+        setAuthUser(null);
         setMode("demo");
         if (hasDemoModeCookie()) {
           void loadFromRepository(demoRepo);
@@ -258,7 +281,7 @@ export function FinanceDataProvider({
 
   const enterDemoMode = React.useCallback(async () => {
     setDemoModeCookie(true);
-    setUser(null);
+    setAuthUser(null);
     setMode("demo");
     await loadFromRepository(demoRepo);
   }, [loadFromRepository, demoRepo]);
@@ -311,6 +334,40 @@ export function FinanceDataProvider({
       }
     },
     [repository]
+  );
+
+  const updateProfile = React.useCallback(
+    async (input: UpdateProfileActionInput): Promise<Profile> => {
+      if (mode !== "supabase" || !authUser) {
+        throw new Error("Profil hanya dapat diubah saat masuk dengan akun Google.");
+      }
+
+      const action = input.avatarAction ?? "keep";
+      let nextAvatarUrl: string | null | undefined = undefined;
+
+      if (action === "replace") {
+        if (!input.avatarBlob || !input.avatarContentType || !repository.uploadAvatar) {
+          throw new Error("File foto profil tidak valid.");
+        }
+        nextAvatarUrl = await repository.uploadAvatar(
+          input.avatarBlob,
+          input.avatarContentType
+        );
+      } else if (action === "remove") {
+        if (repository.deleteAvatar) {
+          await repository.deleteAvatar();
+        }
+        nextAvatarUrl = null;
+      }
+
+      const updated = await repository.updateProfile({
+        full_name: input.full_name,
+        ...(nextAvatarUrl !== undefined ? { avatar_url: nextAvatarUrl } : {}),
+      });
+      await syncAfterMutation();
+      return updated;
+    },
+    [mode, authUser, repository, syncAfterMutation]
   );
 
   // CRUD Wrappers
@@ -488,6 +545,7 @@ export function FinanceDataProvider({
       completeOnboardingWithDemoData,
       completeOnboardingEmpty,
       completeOnboardingWithSetup,
+      updateProfile,
       createWallet,
       updateWallet,
       deleteWallet,
@@ -520,6 +578,7 @@ export function FinanceDataProvider({
       completeOnboardingWithDemoData,
       completeOnboardingEmpty,
       completeOnboardingWithSetup,
+      updateProfile,
       createWallet,
       updateWallet,
       deleteWallet,

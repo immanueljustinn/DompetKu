@@ -199,6 +199,8 @@ export const idCore = {
     recurringCategoryRequired: "Pilih kategori.",
     recurringFrequencyInvalid: "Pilih frekuensi pengulangan.",
     recurringDueDateFormat: "Format tanggal jatuh tempo harus YYYY-MM-DD.",
+    profileNameMin: "Nama tampilan minimal 2 karakter.",
+    profileNameMax: "Nama tampilan maksimal 60 karakter.",
   },
   export: {
     sheetSummary: "Ringkasan",

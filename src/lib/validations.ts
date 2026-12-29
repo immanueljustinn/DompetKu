@@ -151,3 +151,17 @@ export const recurringScheduleSchema = createRecurringScheduleSchema("id");
 export type RecurringScheduleFormValues = z.infer<
   typeof recurringScheduleSchema
 >;
+
+export function createProfileSchema(locale: Locale = DEFAULT_LOCALE) {
+  const v = getMessages(locale).validation;
+  return z.object({
+    full_name: z
+      .string()
+      .trim()
+      .min(2, v.profileNameMin)
+      .max(60, v.profileNameMax),
+  });
+}
+
+export const profileSchema = createProfileSchema("id");
+export type ProfileFormValues = z.infer<typeof profileSchema>;
