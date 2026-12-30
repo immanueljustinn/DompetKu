@@ -6,9 +6,9 @@ export const SCAN_ALLOWED_MIME_TYPES = [
 
 export const SCAN_MAX_INPUT_BYTES = 12 * 1024 * 1024; // 12 MB foto mentah kamera HP
 export const SCAN_MAX_OUTPUT_BYTES = 3.5 * 1024 * 1024; // 3.5 MB pascakompresi
-export const SCAN_MAX_LONG_EDGE = 1600; // Cukup tajam untuk teks kecil di struk
-const SCAN_JPEG_QUALITY_PRIMARY = 0.84;
-const SCAN_JPEG_QUALITY_FALLBACK = 0.68;
+export const SCAN_MAX_LONG_EDGE = 1200; // Tajam untuk teks struk, ukuran upload ~50% lebih ringan
+const SCAN_JPEG_QUALITY_PRIMARY = 0.78;
+const SCAN_JPEG_QUALITY_FALLBACK = 0.65;
 
 const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"] as const;
 

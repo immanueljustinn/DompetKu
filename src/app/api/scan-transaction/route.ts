@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { GoogleGenAI, Type, type Schema } from "@google/genai";
+import {
+  GoogleGenAI,
+  MediaResolution,
+  ThinkingLevel,
+  Type,
+  type Schema,
+} from "@google/genai";
 import { z } from "zod";
 import { DEMO_MODE_COOKIE } from "@/lib/supabase/middleware";
 import { createClient } from "@/lib/supabase/server";
@@ -185,8 +191,11 @@ async function resolveRequestAccess(request: NextRequest): Promise<
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
+  const hasSupabaseSessionCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
 
-  if (supabaseConfigured) {
+  if (supabaseConfigured && hasSupabaseSessionCookie) {
     try {
       const supabase = await createClient();
       const {
@@ -338,6 +347,10 @@ export async function POST(request: NextRequest) {
         temperature: 0.1,
         responseMimeType: "application/json",
         responseSchema: GEMINI_RESPONSE_SCHEMA,
+        mediaResolution: MediaResolution.MEDIA_RESOLUTION_MEDIUM,
+        thinkingConfig: {
+          thinkingLevel: ThinkingLevel.MINIMAL,
+        },
       },
     });
 
