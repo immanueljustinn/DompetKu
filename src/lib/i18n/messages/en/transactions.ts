@@ -122,4 +122,59 @@ export const enTransactions: DeepString<typeof idTransactions> = {
   toastTransferCreated: "Wallet transfer recorded.",
   toastCreated: "Transaction recorded.",
   toastSaveError: "Failed to save transaction.",
+  scanTriggerButton: "Scan Receipt / Screenshot",
+  scanTriggerAria: "Open scan dialog for receipt or transaction screenshot",
+  scanDialogTitle: "Scan Transaction",
+  scanDialogDesc:
+    "Take a receipt photo or pick a bank screenshot to fill the form automatically.",
+  scanTakePhotoTitle: "Take Photo",
+  scanTakePhotoDesc: "Phone camera for printed receipts",
+  scanPickGalleryTitle: "Choose from Gallery",
+  scanPickGalleryDesc: "Bank, e-wallet, or QRIS screenshot",
+  scanPrivacyNote:
+    "JPG, PNG, or WebP format. Images are processed temporarily and never stored.",
+  scanPreparingImage: "Preparing image...",
+  scanPreviewAlt: "Preview of transaction image ready to scan",
+  scanReadyMeta: "{size} • Ready to scan",
+  scanChangePhoto: "Change Photo",
+  scanSubmitButton: "Scan Transaction",
+  scanScanningButton: "Scanning...",
+  scanScanningOverlay: "Reading transaction details...",
+  scanDemoSectionTitle: "Try Sample Receipts",
+  scanDemoSectionDesc:
+    "Instant simulation to preview auto-fill without using daily scan quota.",
+  scanDemoQuotaBadge: "Live scans left today: {remaining}/{limit}",
+  scanDemoQuotaExhausted: "Daily live scan quota reached (0/{limit})",
+  scanDemoPresetCoffeeTitle: "Coffee & Toast Receipt",
+  scanDemoPresetCoffeeSub: "Expense • Rp 47,000",
+  scanDemoPresetTransferTitle: "Bank Top-Up Transfer",
+  scanDemoPresetTransferSub: "Transfer • Rp 252,500",
+  scanDemoPresetQrisTitle: "QRIS Grocery Payment",
+  scanDemoPresetQrisSub: "Expense • Rp 135,000",
+  scanBannerSuccess:
+    "Filled from scan result. Please review before saving.",
+  scanBannerPartial:
+    "Partially filled from scan result. Please check the highlighted fields before saving.",
+  scanBannerDemoBadge: "Demo Sample",
+  scanBannerDismissAria: "Dismiss scan notice",
+  scanFieldNeedsReview: "Needs review",
+  scanToastFilled: "Transaction form filled from scan result.",
+  scanErrorInvalidType:
+    "Unsupported file format. Please choose a JPG, PNG, or WebP image.",
+  scanErrorTooLarge:
+    "Image file is too large (maximum 12 MB). Please pick a smaller image.",
+  scanErrorProcessing:
+    "Could not process this image file. Make sure it is valid and try again.",
+  scanErrorUnauthorized:
+    "Your session has expired. Please sign in again to use scan.",
+  scanErrorRateLimited:
+    "You have reached the {limit} daily live scans limit in Demo Mode. You can still use Sample Receipts or sign in with Google for unlimited scans.",
+  scanErrorNotTransaction:
+    "This image does not look like a receipt or payment proof. Please retake the photo or choose a clear transaction screenshot.",
+  scanErrorUnreadableAmount:
+    "Could not read the transaction amount clearly. Make sure the final total is visible and sharp, then try again.",
+  scanErrorMissingApiKey:
+    "Image scanning is not configured on this server (GEMINI_API_KEY is missing). In Demo Mode you can still try Sample Receipts.",
+  scanErrorGeneric:
+    "Failed to scan the image right now. Check your connection and try again.",
 };

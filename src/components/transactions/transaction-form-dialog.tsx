@@ -11,7 +11,10 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Camera,
+  CheckCircle2,
   Loader2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "motion/react";
@@ -36,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FinanceIcon } from "@/components/categories/category-icon";
+import { TransactionScanDialog } from "@/components/transactions/transaction-scan-dialog";
 import { useFinance } from "@/components/providers/finance-provider";
 import { useLanguage } from "@/components/providers/language-provider";
 import { useFormatRupiah } from "@/components/shared/use-balance-visibility";
@@ -49,6 +53,10 @@ import {
   createTransactionSchema,
   type TransactionFormValues,
 } from "@/lib/validations";
+import type {
+  ScannedFieldKey,
+  ScannedTransactionResult,
+} from "@/lib/scan-transaction";
 import type { Category, Transaction, TransactionType, Wallet } from "@/types/finance";
 
 export interface TransactionFormDialogProps {
@@ -95,6 +103,12 @@ const TYPE_TABS: {
   },
 ];
 
+interface FormDraftState {
+  values: TransactionFormValues;
+  scanSource: "gemini" | "demo_preset" | null;
+  fieldsToReview: ScannedFieldKey[];
+}
+
 export function TransactionFormDialog({
   open,
   onOpenChange,
@@ -104,22 +118,97 @@ export function TransactionFormDialog({
   defaultDate,
   onSuccess,
 }: TransactionFormDialogProps) {
+  const { wallets, categories } = useFinance();
+  const { messages } = useLanguage();
+  const isEditing = Boolean(transaction);
+
+  const [scanDialogOpen, setScanDialogOpen] = React.useState(false);
+  const [draftState, setDraftState] = React.useState<FormDraftState | null>(
+    null
+  );
+  const [pendingScanResult, setPendingScanResult] =
+    React.useState<ScannedTransactionResult | null>(null);
+  const [scanVersion, setScanVersion] = React.useState(0);
+
+  const resetScanFlow = React.useCallback(() => {
+    setScanDialogOpen(false);
+    setDraftState(null);
+    setPendingScanResult(null);
+  }, []);
+
+  const handleCloseAll = React.useCallback(() => {
+    resetScanFlow();
+    onOpenChange(false);
+  }, [resetScanFlow, onOpenChange]);
+
+  const handleFormDialogOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        // Jangan tutup seluruh alur jika dialog form sedang disembunyikan demi Modal Scan
+        if (scanDialogOpen) return;
+        resetScanFlow();
+        onOpenChange(false);
+        return;
+      }
+      onOpenChange(true);
+    },
+    [scanDialogOpen, resetScanFlow, onOpenChange]
+  );
+
+  const handleOpenScan = React.useCallback((draft: FormDraftState) => {
+    setDraftState(draft);
+    setPendingScanResult(null);
+    setScanDialogOpen(true);
+  }, []);
+
+  const handleScanDialogOpenChange = React.useCallback((nextOpen: boolean) => {
+    setScanDialogOpen(nextOpen);
+  }, []);
+
+  const handleApplyScanResult = React.useCallback(
+    (result: ScannedTransactionResult) => {
+      setPendingScanResult(result);
+      setScanVersion((v) => v + 1);
+      setScanDialogOpen(false);
+      toast.success(messages.transactions.scanToastFilled);
+    },
+    [messages.transactions.scanToastFilled]
+  );
+
+  const isFormDialogOpen = open && !scanDialogOpen;
+  const isScanDialogOpen = open && !isEditing && scanDialogOpen;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
-        {open && (
-          <TransactionFormBody
-            key={`${transaction?.id ?? "new"}-${defaultType}-${defaultWalletId ?? ""}`}
-            transaction={transaction}
-            defaultType={defaultType}
-            defaultWalletId={defaultWalletId}
-            defaultDate={defaultDate}
-            onClose={() => onOpenChange(false)}
-            onSuccess={onSuccess}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={isFormDialogOpen} onOpenChange={handleFormDialogOpenChange}>
+        <DialogContent className="sm:max-w-lg rounded-2xl border border-outline-variant bg-card dark:bg-surface-container-high p-6 max-h-[90dvh] overflow-y-auto">
+          {isFormDialogOpen && (
+            <TransactionFormBody
+              key={`${transaction?.id ?? "new"}-${defaultType}-${defaultWalletId ?? ""}-${scanVersion}`}
+              transaction={transaction}
+              defaultType={defaultType}
+              defaultWalletId={defaultWalletId}
+              defaultDate={defaultDate}
+              draftState={draftState}
+              scanResult={pendingScanResult}
+              onOpenScan={handleOpenScan}
+              onClose={handleCloseAll}
+              onSuccess={onSuccess}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {!isEditing && (
+        <TransactionScanDialog
+          open={isScanDialogOpen}
+          onOpenChange={handleScanDialogOpenChange}
+          wallets={wallets}
+          categories={categories}
+          onApplyScanResult={handleApplyScanResult}
+        />
+      )}
+    </>
   );
 }
 
@@ -128,6 +217,9 @@ function TransactionFormBody({
   defaultType,
   defaultWalletId,
   defaultDate,
+  draftState,
+  scanResult,
+  onOpenScan,
   onClose,
   onSuccess,
 }: {
@@ -135,6 +227,9 @@ function TransactionFormBody({
   defaultType: TransactionType;
   defaultWalletId?: string;
   defaultDate?: string;
+  draftState: FormDraftState | null;
+  scanResult: ScannedTransactionResult | null;
+  onOpenScan: (draft: FormDraftState) => void;
   onClose: () => void;
   onSuccess?: (transaction: Transaction) => void;
 }) {
@@ -177,46 +272,161 @@ function TransactionFormBody({
     return [...active, ...extras];
   }, [wallets, transaction]);
 
-  const initialType: TransactionType = transaction?.type ?? defaultType;
-
-  const initialWalletId = React.useMemo(() => {
-    if (transaction?.wallet_id) return transaction.wallet_id;
-    if (
-      defaultWalletId &&
+  // Hitung nilai awal secara sinkron dari mode edit, hasil scan baru, atau draft sebelum membuka Modal Scan
+  const resolvedInitialState = React.useMemo(() => {
+    const baseWalletId =
+      transaction?.wallet_id ||
+      (defaultWalletId &&
       selectableWallets.some((w) => w.id === defaultWalletId)
-    ) {
-      return defaultWalletId;
-    }
-    return selectableWallets[0]?.id ?? "";
-  }, [transaction, defaultWalletId, selectableWallets]);
+        ? defaultWalletId
+        : (selectableWallets[0]?.id ?? ""));
 
-  const initialToWalletId = React.useMemo(() => {
-    if (transaction?.type === "transfer") {
-      return transaction.to_wallet_id ?? "";
-    }
-    if (initialType === "transfer") {
-      const other = selectableWallets.find((w) => w.id !== initialWalletId);
-      return other?.id ?? "";
-    }
-    return "";
-  }, [transaction, initialType, selectableWallets, initialWalletId]);
+    if (!transaction && scanResult) {
+      const nextReview = new Set<ScannedFieldKey>(scanResult.fields_to_review);
+      let targetType: TransactionType = scanResult.type;
+      if (targetType === "transfer" && selectableWallets.length < 2) {
+        targetType = "expense";
+        nextReview.add("type");
+      }
 
-  const [amountText, setAmountText] = React.useState(() =>
-    transaction ? formatRupiahInput(transaction.amount, false) : ""
+      let resolvedWalletId =
+        draftState?.values.wallet_id || baseWalletId || "";
+      if (
+        scanResult.wallet_id &&
+        selectableWallets.some((w) => w.id === scanResult.wallet_id)
+      ) {
+        resolvedWalletId = scanResult.wallet_id;
+      } else {
+        nextReview.add("wallet_id");
+      }
+
+      let resolvedToWalletId: string | null = null;
+      let resolvedCategoryId: string | null = null;
+
+      if (targetType === "transfer") {
+        nextReview.delete("category_id");
+        if (
+          scanResult.to_wallet_id &&
+          scanResult.to_wallet_id !== resolvedWalletId &&
+          selectableWallets.some((w) => w.id === scanResult.to_wallet_id)
+        ) {
+          resolvedToWalletId = scanResult.to_wallet_id;
+        } else {
+          const alternative = selectableWallets.find(
+            (w) => w.id !== resolvedWalletId
+          );
+          resolvedToWalletId = alternative?.id ?? null;
+          nextReview.add("to_wallet_id");
+        }
+      } else {
+        nextReview.delete("to_wallet_id");
+        const matchedCategory = scanResult.category_id
+          ? categories.find(
+              (c) =>
+                c.id === scanResult.category_id &&
+                !c.is_archived &&
+                c.type === targetType
+            )
+          : undefined;
+        if (matchedCategory) {
+          resolvedCategoryId = matchedCategory.id;
+        } else {
+          resolvedCategoryId = "";
+          nextReview.add("category_id");
+        }
+      }
+
+      const resolvedDate =
+        scanResult.date ?? draftState?.values.date ?? defaultDate ?? todayISO;
+      if (!scanResult.date) {
+        nextReview.add("date");
+      }
+
+      return {
+        values: {
+          type: targetType,
+          amount: scanResult.amount,
+          wallet_id: resolvedWalletId,
+          to_wallet_id: resolvedToWalletId,
+          category_id: resolvedCategoryId,
+          date: resolvedDate,
+          note: scanResult.note ?? "",
+        } satisfies TransactionFormValues,
+        amountText: formatRupiahInput(scanResult.amount, false),
+        scanSource: scanResult.source as "gemini" | "demo_preset" | null,
+        fieldsToReview: Array.from(nextReview),
+      };
+    }
+
+    if (!transaction && draftState) {
+      return {
+        values: draftState.values,
+        amountText:
+          draftState.values.amount > 0
+            ? formatRupiahInput(draftState.values.amount, false)
+            : "",
+        scanSource: draftState.scanSource,
+        fieldsToReview: draftState.fieldsToReview,
+      };
+    }
+
+    const baseType: TransactionType = transaction?.type ?? defaultType;
+    const baseToWalletId =
+      transaction?.type === "transfer"
+        ? (transaction.to_wallet_id ?? null)
+        : baseType === "transfer"
+          ? (selectableWallets.find((w) => w.id !== baseWalletId)?.id ?? null)
+          : null;
+
+    return {
+      values: {
+        type: baseType,
+        amount: transaction?.amount ?? 0,
+        wallet_id: baseWalletId,
+        to_wallet_id: baseToWalletId,
+        category_id:
+          baseType === "transfer" ? null : (transaction?.category_id ?? ""),
+        date: transaction?.date ?? defaultDate ?? todayISO,
+        note: transaction?.note ?? "",
+      } satisfies TransactionFormValues,
+      amountText: transaction ? formatRupiahInput(transaction.amount, false) : "",
+      scanSource: null as "gemini" | "demo_preset" | null,
+      fieldsToReview: [] as ScannedFieldKey[],
+    };
+  }, [
+    transaction,
+    defaultType,
+    defaultWalletId,
+    defaultDate,
+    todayISO,
+    selectableWallets,
+    categories,
+    scanResult,
+    draftState,
+  ]);
+
+  const [amountText, setAmountText] = React.useState(
+    () => resolvedInitialState.amountText
   );
+  const [scanSource, setScanSource] = React.useState<
+    "gemini" | "demo_preset" | null
+  >(() => resolvedInitialState.scanSource);
+  const [fieldsToReview, setFieldsToReview] = React.useState<
+    Set<ScannedFieldKey>
+  >(() => new Set(resolvedInitialState.fieldsToReview));
+
+  const clearFieldReview = React.useCallback((field: ScannedFieldKey) => {
+    setFieldsToReview((prev) => {
+      if (!prev.has(field)) return prev;
+      const next = new Set(prev);
+      next.delete(field);
+      return next;
+    });
+  }, []);
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: initialType,
-      amount: transaction?.amount ?? 0,
-      wallet_id: initialWalletId,
-      to_wallet_id: initialToWalletId || null,
-      category_id:
-        initialType === "transfer" ? null : (transaction?.category_id ?? ""),
-      date: transaction?.date ?? defaultDate ?? todayISO,
-      note: transaction?.note ?? "",
-    },
+    defaultValues: resolvedInitialState.values,
   });
 
   const watchedType = useWatch({ control: form.control, name: "type" });
@@ -318,6 +528,7 @@ function TransactionFormBody({
     projectedBalance !== null && projectedBalance < 0;
 
   const handleTypeSelect = (nextType: TransactionType) => {
+    clearFieldReview("type");
     if (nextType === watchedType) return;
     form.setValue("type", nextType, { shouldValidate: false });
     form.clearErrors(["category_id", "to_wallet_id"]);
@@ -345,6 +556,7 @@ function TransactionFormBody({
   };
 
   const handleAmountChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    clearFieldReview("amount");
     const formatted = formatRupiahInput(event.target.value, false);
     setAmountText(formatted);
     const parsed = parseRupiahInput(formatted);
@@ -352,6 +564,7 @@ function TransactionFormBody({
   };
 
   const handleSourceWalletChange = (nextId: string | null) => {
+    clearFieldReview("wallet_id");
     const value = nextId ?? "";
     form.setValue("wallet_id", value, { shouldValidate: true });
     if (isTransfer && value && form.getValues("to_wallet_id") === value) {
@@ -360,6 +573,14 @@ function TransactionFormBody({
         form.setValue("to_wallet_id", other.id, { shouldValidate: true });
       }
     }
+  };
+
+  const handleTriggerScan = () => {
+    onOpenScan({
+      values: form.getValues(),
+      scanSource,
+      fieldsToReview: Array.from(fieldsToReview),
+    });
   };
 
   const onSubmit = async (values: TransactionFormValues) => {
@@ -400,6 +621,22 @@ function TransactionFormBody({
   const isSubmitDisabled =
     isSubmitting || hasNoWallets || cannotTransfer || hasNoCategories;
 
+  const renderReviewBadge = (field: ScannedFieldKey) => {
+    if (!fieldsToReview.has(field)) return null;
+    return (
+      <span className="inline-flex items-center rounded-full bg-warning-container/80 px-2 py-0.5 text-[11px] font-semibold text-on-warning-container">
+        {t.scanFieldNeedsReview}
+      </span>
+    );
+  };
+
+  const dateRegister = form.register("date", {
+    onChange: () => clearFieldReview("date"),
+  });
+  const noteRegister = form.register("note", {
+    onChange: () => clearFieldReview("note"),
+  });
+
   return (
     <>
       <DialogHeader className="gap-1">
@@ -411,7 +648,78 @@ function TransactionFormBody({
         </DialogDescription>
       </DialogHeader>
 
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5">
+        {/* Tombol Scan Struk / Screenshot & banner hasil scan (khusus mode tambah baru) */}
+        {!isEditing && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleTriggerScan}
+                disabled={hasNoWallets}
+                aria-label={t.scanTriggerAria}
+                className="h-10 sm:h-9 rounded-full border-outline-variant bg-surface-container-low dark:bg-surface-container px-4 text-xs sm:text-sm font-semibold text-foreground hover:border-primary/45 hover:bg-surface-container-high cursor-pointer"
+              >
+                <Camera
+                  className="size-4 text-primary"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                {t.scanTriggerButton}
+              </Button>
+              {scanSource === "demo_preset" && (
+                <span className="inline-flex items-center rounded-full border border-secondary/35 bg-secondary-container/50 px-2.5 py-0.5 text-[11px] font-semibold text-on-secondary-container">
+                  {t.scanBannerDemoBadge}
+                </span>
+              )}
+            </div>
+
+            {scanSource !== null && (
+              <div
+                role="status"
+                className={cn(
+                  "rounded-xl border px-3 py-2 text-xs flex items-center justify-between gap-2",
+                  fieldsToReview.size > 0
+                    ? "border-warning/35 bg-warning-container/70 text-on-warning-container"
+                    : "border-secondary/35 bg-secondary-container/60 text-on-secondary-container"
+                )}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {fieldsToReview.size > 0 ? (
+                    <AlertTriangle
+                      className="size-4 shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CheckCircle2
+                      className="size-4 shrink-0"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <p className="leading-snug font-medium">
+                    {fieldsToReview.size > 0
+                      ? t.scanBannerPartial
+                      : t.scanBannerSuccess}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanSource(null);
+                    setFieldsToReview(new Set());
+                  }}
+                  aria-label={t.scanBannerDismissAria}
+                  className="shrink-0 rounded-md p-1 opacity-75 hover:opacity-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
         {/* Pemilih Tipe Transaksi */}
         <div
           role="tablist"
@@ -519,7 +827,10 @@ function TransactionFormBody({
         {/* Nominal Rupiah */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="tx-amount">{t.amountLabel}</Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="tx-amount">{t.amountLabel}</Label>
+              {renderReviewBadge("amount")}
+            </div>
             {isOutgoing && selectedSourceWallet && availableSourceBalance !== null && (
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 {t.availableBalance}{" "}
@@ -549,7 +860,10 @@ function TransactionFormBody({
               onChange={handleAmountChange}
               placeholder="0"
               aria-invalid={Boolean(form.formState.errors.amount)}
-              className="h-12 rounded-xl border-outline-variant pl-11 pr-3.5 font-mono text-lg font-semibold tabular-nums"
+              className={cn(
+                "h-12 rounded-xl border-outline-variant pl-11 pr-3.5 font-mono text-lg font-semibold tabular-nums",
+                fieldsToReview.has("amount") && "border-warning/70 ring-1 ring-warning/35"
+              )}
             />
           </div>
           {form.formState.errors.amount && (
@@ -587,9 +901,12 @@ function TransactionFormBody({
         {/* Dompet Asal / Dompet Utama */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="tx-wallet">
-              {isTransfer ? t.sourceWalletFallback : t.walletLabel}
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="tx-wallet">
+                {isTransfer ? t.sourceWalletFallback : t.walletLabel}
+              </Label>
+              {renderReviewBadge("wallet_id")}
+            </div>
             <Select
               value={watchedWalletId || null}
               onValueChange={handleSourceWalletChange}
@@ -598,7 +915,10 @@ function TransactionFormBody({
               <SelectTrigger
                 id="tx-wallet"
                 aria-invalid={Boolean(form.formState.errors.wallet_id)}
-                className="w-full h-10 rounded-lg border-outline-variant bg-background px-3"
+                className={cn(
+                  "w-full h-10 rounded-lg border-outline-variant bg-background px-3",
+                  fieldsToReview.has("wallet_id") && "border-warning/70 ring-1 ring-warning/35"
+                )}
               >
                 <SelectValue>
                   {selectedSourceWallet ? (
@@ -661,20 +981,28 @@ function TransactionFormBody({
           {/* Dompet Tujuan (Transfer) ATAU Kategori (Income / Expense) */}
           {isTransfer ? (
             <div className="space-y-1.5">
-              <Label htmlFor="tx-to-wallet">{t.targetWalletFallback}</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="tx-to-wallet">{t.targetWalletFallback}</Label>
+                {renderReviewBadge("to_wallet_id")}
+              </div>
               <Select
                 value={watchedToWalletId || null}
-                onValueChange={(nextId) =>
+                onValueChange={(nextId) => {
+                  clearFieldReview("to_wallet_id");
                   form.setValue("to_wallet_id", nextId ?? null, {
                     shouldValidate: true,
-                  })
-                }
+                  });
+                }}
                 disabled={cannotTransfer}
               >
                 <SelectTrigger
                   id="tx-to-wallet"
                   aria-invalid={Boolean(form.formState.errors.to_wallet_id)}
-                  className="w-full h-10 rounded-lg border-outline-variant bg-background px-3"
+                  className={cn(
+                    "w-full h-10 rounded-lg border-outline-variant bg-background px-3",
+                    fieldsToReview.has("to_wallet_id") &&
+                      "border-warning/70 ring-1 ring-warning/35"
+                  )}
                 >
                   <SelectValue>
                     {selectedTargetWallet ? (
@@ -742,20 +1070,28 @@ function TransactionFormBody({
             </div>
           ) : (
             <div className="space-y-1.5">
-              <Label htmlFor="tx-category">{t.categoryLabel}</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="tx-category">{t.categoryLabel}</Label>
+                {renderReviewBadge("category_id")}
+              </div>
               <Select
                 value={watchedCategoryId || null}
-                onValueChange={(nextId) =>
+                onValueChange={(nextId) => {
+                  clearFieldReview("category_id");
                   form.setValue("category_id", nextId ?? "", {
                     shouldValidate: true,
-                  })
-                }
+                  });
+                }}
                 disabled={hasNoCategories}
               >
                 <SelectTrigger
                   id="tx-category"
                   aria-invalid={Boolean(form.formState.errors.category_id)}
-                  className="w-full h-10 rounded-lg border-outline-variant bg-background px-3"
+                  className={cn(
+                    "w-full h-10 rounded-lg border-outline-variant bg-background px-3",
+                    fieldsToReview.has("category_id") &&
+                      "border-warning/70 ring-1 ring-warning/35"
+                  )}
                 >
                   <SelectValue>
                     {selectedCategory ? (
@@ -837,13 +1173,17 @@ function TransactionFormBody({
         {/* Tanggal + Pintasan Hari Ini / Kemarin */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <Label htmlFor="tx-date">{t.dateLabel}</Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="tx-date">{t.dateLabel}</Label>
+              {renderReviewBadge("date")}
+            </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() =>
-                  form.setValue("date", todayISO, { shouldValidate: true })
-                }
+                onClick={() => {
+                  clearFieldReview("date");
+                  form.setValue("date", todayISO, { shouldValidate: true });
+                }}
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer",
                   watchedDate === todayISO
@@ -855,9 +1195,10 @@ function TransactionFormBody({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  form.setValue("date", yesterdayISO, { shouldValidate: true })
-                }
+                onClick={() => {
+                  clearFieldReview("date");
+                  form.setValue("date", yesterdayISO, { shouldValidate: true });
+                }}
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer",
                   watchedDate === yesterdayISO
@@ -873,8 +1214,11 @@ function TransactionFormBody({
             id="tx-date"
             type="date"
             aria-invalid={Boolean(form.formState.errors.date)}
-            className="h-10 rounded-lg border-outline-variant font-mono text-sm"
-            {...form.register("date")}
+            className={cn(
+              "h-10 rounded-lg border-outline-variant font-mono text-sm",
+              fieldsToReview.has("date") && "border-warning/70 ring-1 ring-warning/35"
+            )}
+            {...dateRegister}
           />
           {form.formState.errors.date && (
             <p className="text-xs text-danger">
@@ -885,20 +1229,26 @@ function TransactionFormBody({
 
         {/* Catatan Opsional */}
         <div className="space-y-1.5">
-          <Label htmlFor="tx-note">
-            {t.noteLabel}{" "}
-            <span className="text-xs font-normal text-muted-foreground">
-              {t.noteOptional}
-            </span>
-          </Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="tx-note">
+              {t.noteLabel}{" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                {t.noteOptional}
+              </span>
+            </Label>
+            {renderReviewBadge("note")}
+          </div>
           <Input
             id="tx-note"
             type="text"
             maxLength={250}
             placeholder={notePlaceholders[watchedType]}
             aria-invalid={Boolean(form.formState.errors.note)}
-            className="h-10 rounded-lg border-outline-variant"
-            {...form.register("note")}
+            className={cn(
+              "h-10 rounded-lg border-outline-variant",
+              fieldsToReview.has("note") && "border-warning/70 ring-1 ring-warning/35"
+            )}
+            {...noteRegister}
           />
           {form.formState.errors.note && (
             <p className="text-xs text-danger">

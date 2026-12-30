@@ -119,4 +119,59 @@ export const idTransactions = {
   toastTransferCreated: "Transfer antar dompet berhasil dicatat.",
   toastCreated: "Transaksi berhasil dicatat.",
   toastSaveError: "Gagal menyimpan transaksi.",
+  scanTriggerButton: "Scan Struk / Screenshot",
+  scanTriggerAria: "Buka modal scan struk atau screenshot transaksi",
+  scanDialogTitle: "Scan Transaksi",
+  scanDialogDesc:
+    "Ambil foto struk atau pilih screenshot bank untuk mengisi form secara otomatis.",
+  scanTakePhotoTitle: "Ambil Foto",
+  scanTakePhotoDesc: "Kamera HP untuk struk fisik",
+  scanPickGalleryTitle: "Pilih dari Galeri",
+  scanPickGalleryDesc: "Screenshot bank, e-wallet, QRIS",
+  scanPrivacyNote:
+    "Format JPG, PNG, atau WebP. Gambar hanya diproses sementara dan tidak disimpan.",
+  scanPreparingImage: "Memproses gambar...",
+  scanPreviewAlt: "Pratinjau gambar transaksi yang akan dipindai",
+  scanReadyMeta: "{size} • Siap dipindai",
+  scanChangePhoto: "Ganti Foto",
+  scanSubmitButton: "Scan Transaksi",
+  scanScanningButton: "Memindai...",
+  scanScanningOverlay: "Membaca rincian transaksi...",
+  scanDemoSectionTitle: "Coba Contoh Struk",
+  scanDemoSectionDesc:
+    "Simulasi instan untuk mencoba auto-fill tanpa memakai kuota scan harian.",
+  scanDemoQuotaBadge: "Sisa scan asli hari ini: {remaining}/{limit}",
+  scanDemoQuotaExhausted: "Kuota scan asli hari ini habis (0/{limit})",
+  scanDemoPresetCoffeeTitle: "Struk Kopi & Roti",
+  scanDemoPresetCoffeeSub: "Pengeluaran • Rp 47.000",
+  scanDemoPresetTransferTitle: "Transfer Top Up Bank",
+  scanDemoPresetTransferSub: "Transfer • Rp 252.500",
+  scanDemoPresetQrisTitle: "QRIS Belanja",
+  scanDemoPresetQrisSub: "Pengeluaran • Rp 135.000",
+  scanBannerSuccess:
+    "Data terisi dari hasil scan. Periksa kembali sebelum menyimpan.",
+  scanBannerPartial:
+    "Sebagian data terisi dari hasil scan. Periksa kolom bertanda kuning sebelum menyimpan.",
+  scanBannerDemoBadge: "Contoh Mode Demo",
+  scanBannerDismissAria: "Tutup info hasil scan",
+  scanFieldNeedsReview: "Perlu dicek",
+  scanToastFilled: "Data transaksi berhasil diisi dari hasil scan.",
+  scanErrorInvalidType:
+    "Format file tidak didukung. Pilih gambar berformat JPG, PNG, atau WebP.",
+  scanErrorTooLarge:
+    "Ukuran gambar terlalu besar (maksimal 12 MB). Pilih foto yang lebih ringan.",
+  scanErrorProcessing:
+    "Gagal memproses file gambar. Pastikan file tidak rusak lalu coba lagi.",
+  scanErrorUnauthorized:
+    "Sesi kamu berakhir. Masuk kembali untuk menggunakan fitur scan.",
+  scanErrorRateLimited:
+    "Batas {limit} scan gambar asli hari ini di Mode Demo sudah tercapai. Kamu masih bisa memakai Contoh Struk atau masuk dengan akun Google untuk scan tanpa batas.",
+  scanErrorNotTransaction:
+    "Gambar ini tidak terlihat seperti struk atau bukti transaksi. Coba foto ulang atau pilih screenshot pembayaran yang jelas.",
+  scanErrorUnreadableAmount:
+    "Nominal transaksi tidak terbaca jelas. Pastikan total pembayaran terlihat penuh dan tidak buram, lalu coba lagi.",
+  scanErrorMissingApiKey:
+    "Layanan scan gambar belum dikonfigurasi di server (GEMINI_API_KEY belum diisi). Di Mode Demo kamu tetap bisa mencoba Contoh Struk.",
+  scanErrorGeneric:
+    "Gagal memindai gambar saat ini. Periksa koneksi internetmu lalu coba lagi.",
 } as const;
