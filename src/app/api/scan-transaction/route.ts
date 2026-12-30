@@ -16,6 +16,7 @@ import {
   peekDemoRateLimit,
 } from "@/lib/server/scan-rate-limit";
 
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB pascakompresi
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -308,23 +309,20 @@ export async function POST(request: NextRequest) {
     return errorResponse(400, "invalid_input", rateLimit);
   }
 
-  // Periksa & konsumsi kuota harian Mode Demo tepat sebelum memanggil Gemini
-  if (access.mode === "demo") {
-    const quota = consumeDemoRateLimit(clientIp);
-    rateLimit = quota.info;
-    if (!quota.allowed) {
-      return errorResponse(429, "rate_limited", rateLimit);
-    }
+  // Cek kuota harian Mode Demo (dipotong hanya jika Gemini berhasil merespons)
+  if (access.mode === "demo" && rateLimit && rateLimit.remaining <= 0) {
+    return errorResponse(429, "rate_limited", rateLimit);
   }
 
   // Gambar hanya hidup di memori selama request lalu dibuang (tidak pernah disimpan)
   const imageBuffer = Buffer.from(await imageEntry.arrayBuffer());
   const imageBase64 = imageBuffer.toString("base64");
+  const modelName = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 
   try {
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: modelName,
       contents: [
         {
           inlineData: {
@@ -342,6 +340,11 @@ export async function POST(request: NextRequest) {
         responseSchema: GEMINI_RESPONSE_SCHEMA,
       },
     });
+
+    if (access.mode === "demo") {
+      const quota = consumeDemoRateLimit(clientIp);
+      rateLimit = quota.info;
+    }
 
     const rawText = response.text;
     if (!rawText) {
